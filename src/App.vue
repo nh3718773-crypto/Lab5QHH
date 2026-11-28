@@ -7,11 +7,23 @@ import { clearSession, getSavedSession } from './services/authStorage'
 const mode = ref('login')
 const currentUser = ref(getSavedSession())
 const notice = ref('')
+const cardGlow = ref({ x: 50, y: 50, active: false })
 
 const userInitial = computed(() => {
   const name = currentUser.value?.fullName?.trim()
   return name ? name.charAt(0).toUpperCase() : 'U'
 })
+
+const handleMouseMove = (event) => {
+  const rect = event.currentTarget.getBoundingClientRect()
+  const x = ((event.clientX - rect.left) / rect.width) * 100
+  const y = ((event.clientY - rect.top) / rect.height) * 100
+  cardGlow.value = { x, y, active: true }
+}
+
+const handleMouseLeave = () => {
+  cardGlow.value.active = false
+}
 
 const switchMode = (nextMode) => {
   mode.value = nextMode
@@ -37,103 +49,229 @@ const logout = () => {
 
 <template>
   <main class="auth-page">
-    <div v-if="currentUser" class="auth-card profile-card">
-      <div class="avatar">{{ userInitial }}</div>
-      <h2>{{ currentUser.fullName }}</h2>
-      <p class="profile-email">{{ currentUser.email }}</p>
+    <div class="bg-orb orb-1" aria-hidden="true"></div>
+    <div class="bg-orb orb-2" aria-hidden="true"></div>
 
-      <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+    <div
+      class="auth-card"
+      :class="{ 'profile-card': currentUser, 'is-hovered': cardGlow.active }"
+      :style="{ '--mx': `${cardGlow.x}%`, '--my': `${cardGlow.y}%` }"
+      @mousemove="handleMouseMove"
+      @mouseleave="handleMouseLeave"
+    >
+      <template v-if="currentUser">
+        <div class="avatar">{{ userInitial }}</div>
+        <div class="profile-info">
+          <h2>{{ currentUser.fullName }}</h2>
+          <p class="profile-email">{{ currentUser.email }}</p>
+        </div>
 
-      <button type="button" class="submit-btn logout-btn" @click="logout">
-        Đăng xuất
-      </button>
-    </div>
+        <Transition name="alert-pop">
+          <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+        </Transition>
 
-    <div v-else class="auth-card">
-      <div class="tabs" role="tablist">
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: mode === 'login' }"
-          @click="switchMode('login')"
-        >
-          Đăng nhập
+        <button type="button" class="submit-btn logout-btn" @click="logout">
+          <span>Đăng xuất</span>
         </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: mode === 'register' }"
-          @click="switchMode('register')"
-        >
-          Đăng ký
-        </button>
-      </div>
+      </template>
 
-      <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+      <template v-else>
+        <div class="tabs" role="tablist">
+          <span
+            class="tab-indicator"
+            :class="{ 'is-register': mode === 'register' }"
+            aria-hidden="true"
+          ></span>
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: mode === 'login' }"
+            @click="switchMode('login')"
+          >
+            Đăng nhập
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            :class="{ active: mode === 'register' }"
+            @click="switchMode('register')"
+          >
+            Đăng ký
+          </button>
+        </div>
 
-      <LoginForm
-        v-if="mode === 'login'"
-        @switch-to-register="switchMode('register')"
-        @login-success="onLoginSuccess"
-      />
-      <RegisterForm
-        v-else
-        @switch-to-login="switchMode('login')"
-        @register-success="onRegisterSuccess"
-      />
+        <Transition name="alert-pop">
+          <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+        </Transition>
+
+        <Transition name="form-swap" mode="out-in">
+          <LoginForm
+            v-if="mode === 'login'"
+            key="login"
+            @switch-to-register="switchMode('register')"
+            @login-success="onLoginSuccess"
+          />
+          <RegisterForm
+            v-else
+            key="register"
+            @switch-to-login="switchMode('login')"
+            @register-success="onRegisterSuccess"
+          />
+        </Transition>
+      </template>
     </div>
   </main>
 </template>
 
 <style>
 .auth-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 55%, #090d16 100%);
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(80px);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: orb-float 12s ease-in-out infinite alternate;
+}
+
+.orb-1 {
+  width: 360px;
+  height: 360px;
+  top: -80px;
+  left: -60px;
+  background: radial-gradient(circle, #6366f1, #4f46e5);
+}
+
+.orb-2 {
+  width: 320px;
+  height: 320px;
+  right: -60px;
+  bottom: -80px;
+  background: radial-gradient(circle, #a855f7, #ec4899);
+  animation-delay: -6s;
+}
+
+@keyframes orb-float {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(24px, -20px, 0) scale(1.08);
+  }
 }
 
 .auth-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 420px;
-  background: #ffffff;
+  max-width: 430px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
   padding: 28px;
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
   box-shadow:
-    0 10px 25px -5px rgba(15, 23, 42, 0.08),
-    0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    0 24px 48px -12px rgba(2, 6, 23, 0.45),
+    0 0 0 1px rgba(99, 102, 241, 0.1);
   display: flex;
   flex-direction: column;
   gap: 18px;
+  overflow: hidden;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(99, 102, 241, 0.14),
+    rgba(168, 85, 247, 0.06) 40%,
+    transparent 70%
+  );
+  transition: opacity 0.3s ease;
+}
+
+.auth-card.is-hovered::before {
+  opacity: 1;
+}
+
+.auth-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(165, 180, 252, 0.9);
+  box-shadow:
+    0 32px 64px -14px rgba(2, 6, 23, 0.55),
+    0 0 36px -8px rgba(99, 102, 241, 0.35);
+}
+
+.auth-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .tabs {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
   background: #f1f5f9;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-indicator.is-register {
+  transform: translateX(100%);
 }
 
 .tab-btn {
-  padding: 9px 12px;
+  position: relative;
+  z-index: 1;
+  padding: 10px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
-  color: #475569;
+  color: #64748b;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, transform 0.18s ease;
+}
+
+.tab-btn:hover:not(.active) {
+  color: #1e293b;
+  transform: translateY(-1px);
 }
 
 .tab-btn.active {
-  background: #ffffff;
   color: #4f46e5;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
 .auth-form {
@@ -151,11 +289,12 @@ const logout = () => {
   font-size: 22px;
   font-weight: 700;
   color: #0f172a;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 13.5px;
   color: #64748b;
 }
 
@@ -170,59 +309,132 @@ const logout = () => {
   font-size: 13.5px;
   font-weight: 600;
   color: #334155;
+  transition: color 0.2s ease;
 }
 
-.field input {
+.field:hover label,
+.field:focus-within label {
+  color: #4f46e5;
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  color: #94a3b8;
+  pointer-events: none;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.input-wrap input {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 9px;
+  padding: 11px 12px 11px 40px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
   font-size: 14px;
   color: #0f172a;
-  background: #ffffff;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: #f8fafc;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
-.field input::placeholder {
+.input-wrap.has-action input {
+  padding-right: 44px;
+}
+
+.input-wrap input::placeholder {
   color: #94a3b8;
 }
 
-.field input:focus {
-  outline: none;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+.input-wrap:hover input {
+  border-color: #a5b4fc;
+  background: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.14);
 }
 
-.password-wrap {
-  display: flex;
-  gap: 8px;
+.input-wrap:hover .input-icon {
+  color: #6366f1;
+}
+
+.input-wrap input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 4px rgba(79, 70, 229, 0.14),
+    0 6px 16px -6px rgba(79, 70, 229, 0.25);
+}
+
+.input-wrap:focus-within .input-icon {
+  color: #4f46e5;
+  transform: scale(1.08);
 }
 
 .toggle-btn {
-  padding: 0 12px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #475569;
-  border-radius: 9px;
+  position: absolute;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.toggle-btn svg {
+  width: 17px;
+  height: 17px;
 }
 
 .toggle-btn:hover {
-  background: #f1f5f9;
+  background: #eef2ff;
+  color: #4f46e5;
+  border-color: #c7d2fe;
+  transform: scale(1.03);
+}
+
+.toggle-btn:active {
+  transform: scale(0.96);
 }
 
 .checkbox-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 8px;
-  font-size: 14px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border-radius: 8px;
+  font-size: 13.5px;
   color: #475569;
   cursor: pointer;
   user-select: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.checkbox-row:hover {
+  background: #eef2ff;
+  color: #312e81;
 }
 
 .checkbox-row input[type='checkbox'] {
@@ -233,24 +445,61 @@ const logout = () => {
 }
 
 .submit-btn {
+  position: relative;
+  overflow: hidden;
   margin-top: 4px;
-  padding: 11px 16px;
+  padding: 12px 18px;
   border: none;
-  border-radius: 9px;
-  background: #4f46e5;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #7c3aed 100%);
+  background-size: 180% 180%;
+  background-position: 0% 50%;
   color: #ffffff;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.1s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-position 0.4s ease;
+}
+
+.submit-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
 }
 
 .submit-btn:hover:not(:disabled) {
-  background: #4338ca;
+  transform: translateY(-2px);
+  background-position: 100% 50%;
+  box-shadow:
+    0 14px 28px -6px rgba(79, 70, 229, 0.58),
+    0 0 20px -4px rgba(124, 58, 237, 0.4);
+}
+
+.submit-btn:hover:not(:disabled)::after {
+  left: 145%;
 }
 
 .submit-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(0) scale(0.985);
 }
 
 .submit-btn:disabled {
@@ -258,30 +507,60 @@ const logout = () => {
   cursor: not-allowed;
 }
 
+.btn-arrow {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.submit-btn:hover:not(:disabled) .btn-arrow {
+  transform: translateX(4px);
+}
+
 .switch-text {
   text-align: center;
-  font-size: 14px;
+  font-size: 13.5px;
   margin: 2px 0 0;
   color: #64748b;
 }
 
 .link-btn {
+  position: relative;
   background: none;
   border: none;
   color: #4f46e5;
   font-weight: 600;
   cursor: pointer;
-  padding: 0;
-  font-size: 14px;
+  padding: 2px 0;
+  font-size: 13.5px;
+  transition: color 0.2s ease;
+}
+
+.link-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .link-btn:hover {
-  text-decoration: underline;
+  color: #4338ca;
+}
+
+.link-btn:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .alert {
   padding: 10px 12px;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: 13.5px;
   font-weight: 500;
   text-align: left;
@@ -294,6 +573,7 @@ const logout = () => {
 }
 
 .alert-success {
+  width: 100%;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   color: #15803d;
@@ -305,35 +585,72 @@ const logout = () => {
 }
 
 .avatar {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   border-radius: 999px;
   background: linear-gradient(135deg, #4f46e5, #7c3aed);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
+  box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.5);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
 
-.profile-card h2 {
+.avatar:hover {
+  transform: scale(1.08) rotate(3deg);
+  box-shadow: 0 14px 30px -6px rgba(124, 58, 237, 0.6);
+}
+
+.profile-info h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 21px;
+  color: #0f172a;
 }
 
 .profile-email {
-  margin: -10px 0 0;
+  margin: 4px 0 0;
   font-size: 14px;
   color: #64748b;
 }
 
 .logout-btn {
   width: 100%;
-  background: #ef4444;
+  background: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%);
+  box-shadow: 0 8px 20px -6px rgba(239, 68, 68, 0.45);
 }
 
 .logout-btn:hover:not(:disabled) {
-  background: #dc2626;
+  box-shadow:
+    0 14px 28px -6px rgba(239, 68, 68, 0.55),
+    0 0 20px -4px rgba(244, 63, 94, 0.4);
+}
+
+.form-swap-enter-active,
+.form-swap-leave-active {
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.form-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.form-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.alert-pop-enter-active,
+.alert-pop-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.alert-pop-enter-from,
+.alert-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
 }
 </style>
