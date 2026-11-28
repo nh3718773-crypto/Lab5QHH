@@ -1,8 +1,9 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { registerUser } from '../services/authStorage'
+import SocialLoginButtons from './SocialLoginButtons.vue'
 
-const emit = defineEmits(['switch-to-login', 'register-success'])
+const emit = defineEmits(['switch-to-login', 'register-success', 'social-login'])
 
 const form = reactive({
   fullName: '',
@@ -161,6 +162,8 @@ const handleRegister = async () => {
         <path d="m13 6 6 6-6 6" />
       </svg>
     </button>
+
+    <SocialLoginButtons :disabled="loading" @select-provider="emit('social-login', $event)" />
 
     <p class="switch-text">
       Đã có tài khoản?

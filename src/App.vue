@@ -2,16 +2,25 @@
 import { computed, ref } from 'vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
+import SocialAuthModal from './components/SocialAuthModal.vue'
 import { clearSession, getSavedSession } from './services/authStorage'
 
 const mode = ref('login')
 const currentUser = ref(getSavedSession())
 const notice = ref('')
+const socialProvider = ref(null)
 const cardGlow = ref({ x: 50, y: 50, active: false })
 
 const userInitial = computed(() => {
   const name = currentUser.value?.fullName?.trim()
   return name ? name.charAt(0).toUpperCase() : 'U'
+})
+
+const providerLabel = computed(() => {
+  const provider = currentUser.value?.provider
+  if (provider === 'facebook') return 'Đăng nhập qua Facebook'
+  if (provider === 'google') return 'Đăng nhập qua Google'
+  return 'Tài khoản Email'
 })
 
 const handleMouseMove = (event) => {
@@ -33,6 +42,17 @@ const switchMode = (nextMode) => {
 const onLoginSuccess = (user) => {
   currentUser.value = user
   notice.value = 'Đăng nhập thành công!'
+}
+
+const openSocialModal = (provider) => {
+  socialProvider.value = provider
+}
+
+const onSocialAuthenticated = (user) => {
+  const providerName = user.provider === 'facebook' ? 'Facebook' : 'Google'
+  socialProvider.value = null
+  currentUser.value = user
+  notice.value = `Đăng nhập qua ${providerName} thành công!`
 }
 
 const onRegisterSuccess = (user) => {
@@ -64,6 +84,9 @@ const logout = () => {
         <div class="profile-info">
           <h2>{{ currentUser.fullName }}</h2>
           <p class="profile-email">{{ currentUser.email }}</p>
+          <span class="provider-badge" :class="`is-${currentUser.provider || 'local'}`">
+            {{ providerLabel }}
+          </span>
         </div>
 
         <Transition name="alert-pop">
@@ -110,16 +133,24 @@ const logout = () => {
             key="login"
             @switch-to-register="switchMode('register')"
             @login-success="onLoginSuccess"
+            @social-login="openSocialModal"
           />
           <RegisterForm
             v-else
             key="register"
             @switch-to-login="switchMode('login')"
             @register-success="onRegisterSuccess"
+            @social-login="openSocialModal"
           />
         </Transition>
       </template>
     </div>
+
+    <SocialAuthModal
+      :provider="socialProvider"
+      @close="socialProvider = null"
+      @authenticated="onSocialAuthenticated"
+    />
   </main>
 </template>
 
@@ -652,5 +683,294 @@ const logout = () => {
 .alert-pop-leave-to {
   opacity: 0;
   transform: translateY(-4px) scale(0.98);
+}
+
+.social-auth {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.social-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.social-divider::before,
+.social-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.social-divider span {
+  padding: 0 12px;
+}
+
+.social-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.social-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.16);
+}
+
+.social-btn-facebook:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.social-btn-google:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.social-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.social-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.social-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.provider-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.provider-badge.is-facebook {
+  background: #eff6ff;
+  color: #1877f2;
+}
+
+.provider-badge.is-google {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.social-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.social-modal {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.social-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.social-modal-close:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.social-modal-header {
+  text-align: center;
+}
+
+.social-modal-logo {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 10px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.social-modal-logo svg {
+  width: 26px;
+  height: 26px;
+}
+
+.social-modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.social-modal-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.social-account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.social-account-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.18s ease;
+}
+
+.social-account-item:hover:not(:disabled) {
+  border-color: #a5b4fc;
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.social-account-item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.social-account-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.social-account-avatar.is-facebook {
+  background: #1877f2;
+}
+
+.social-account-avatar.is-google {
+  background: linear-gradient(135deg, #ea4335, #fbbc05);
+}
+
+.social-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.social-account-meta strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.social-account-meta small {
+  font-size: 12.5px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-account-action {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4f46e5;
+}
+
+.social-custom-section {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.social-custom-form {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
 }
 </style>

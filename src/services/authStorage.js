@@ -27,12 +27,27 @@ export function registerUser({ fullName, email, password }) {
     fullName: fullName.trim(),
     email: normalizedEmail,
     password,
+    provider: 'local',
   }
 
   users.push(newUser)
   writeUsers(users)
 
-  return { id: newUser.id, fullName: newUser.fullName, email: newUser.email }
+  return {
+    id: newUser.id,
+    fullName: newUser.fullName,
+    email: newUser.email,
+    provider: newUser.provider,
+  }
+}
+
+function saveSession(sessionUser, remember) {
+  if (remember) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser))
+  } else {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser))
+    localStorage.removeItem(SESSION_KEY)
+  }
 }
 
 export function loginUser({ email, password, remember }) {
@@ -44,13 +59,51 @@ export function loginUser({ email, password, remember }) {
     throw new Error('Email hoặc mật khẩu không đúng.')
   }
 
-  const sessionUser = { id: user.id, fullName: user.fullName, email: user.email }
-  if (remember) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser))
-  } else {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser))
-    localStorage.removeItem(SESSION_KEY)
+  const sessionUser = {
+    id: user.id,
+    fullName: user.fullName,
+    email: user.email,
+    provider: user.provider || 'local',
   }
+  saveSession(sessionUser, remember)
+
+  return sessionUser
+}
+
+export function loginWithSocial({ provider, fullName, email, remember = true }) {
+  const normalizedProvider = provider === 'facebook' ? 'facebook' : 'google'
+  const normalizedEmail = email.trim().toLowerCase()
+  const cleanName = fullName.trim()
+
+  if (!cleanName || !normalizedEmail) {
+    throw new Error('Thông tin tài khoản mạng xã hội không hợp lệ.')
+  }
+
+  const users = readUsers()
+  let user = users.find((u) => u.email === normalizedEmail)
+
+  if (!user) {
+    user = {
+      id: Date.now().toString(),
+      fullName: cleanName,
+      email: normalizedEmail,
+      password: null,
+      provider: normalizedProvider,
+    }
+    users.push(user)
+    writeUsers(users)
+  } else if (!user.provider) {
+    user.provider = normalizedProvider
+    writeUsers(users)
+  }
+
+  const sessionUser = {
+    id: user.id,
+    fullName: user.fullName,
+    email: user.email,
+    provider: user.provider || normalizedProvider,
+  }
+  saveSession(sessionUser, remember)
 
   return sessionUser
 }
