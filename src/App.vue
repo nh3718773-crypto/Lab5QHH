@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
+import HomePage from './components/HomePage.vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import SocialAuthModal from './components/SocialAuthModal.vue'
@@ -14,18 +15,6 @@ const socialError = ref('')
 const socialLoading = ref(false)
 const socialProvider = ref(null)
 const cardGlow = ref({ x: 50, y: 50, active: false })
-
-const userInitial = computed(() => {
-  const name = currentUser.value?.fullName?.trim()
-  return name ? name.charAt(0).toUpperCase() : 'U'
-})
-
-const providerLabel = computed(() => {
-  const provider = currentUser.value?.provider
-  if (provider === 'facebook') return 'Đăng nhập qua Facebook'
-  if (provider === 'google') return 'Đăng nhập qua Google'
-  return 'Tài khoản Email'
-})
 
 const handleMouseMove = (event) => {
   const rect = event.currentTarget.getBoundingClientRect()
@@ -107,46 +96,24 @@ const logout = () => {
     <div class="bg-orb orb-1" aria-hidden="true"></div>
     <div class="bg-orb orb-2" aria-hidden="true"></div>
 
-    <div
-      class="auth-card"
-      :class="{ 'profile-card': currentUser, 'is-hovered': cardGlow.active }"
-      :style="{ '--mx': `${cardGlow.x}%`, '--my': `${cardGlow.y}%` }"
-      @mousemove="handleMouseMove"
-      @mouseleave="handleMouseLeave"
-    >
-      <template v-if="currentUser">
-        <div class="avatar">
-          <img
-            v-if="currentUser.avatarUrl"
-            :src="currentUser.avatarUrl"
-            :alt="currentUser.fullName"
-            class="avatar-img"
-            referrerpolicy="no-referrer"
-          />
-          <span v-else>{{ userInitial }}</span>
-        </div>
-        <div class="profile-info">
-          <h2>{{ currentUser.fullName }}</h2>
-          <p class="profile-email">{{ currentUser.email }}</p>
-          <span class="provider-badge" :class="`is-${currentUser.provider || 'local'}`">
-            {{ providerLabel }}
-          </span>
-        </div>
+    <Transition name="form-swap" mode="out-in">
+      <HomePage
+        v-if="currentUser"
+        key="home"
+        :user="currentUser"
+        :notice="notice"
+        @logout="logout"
+      />
 
-        <Transition name="alert-pop">
-          <div v-if="notice" class="alert alert-success">{{ notice }}</div>
-        </Transition>
-
-        <Transition name="alert-pop">
-          <div v-if="socialError" class="alert alert-error">{{ socialError }}</div>
-        </Transition>
-
-        <button type="button" class="submit-btn logout-btn" @click="logout">
-          <span>Đăng xuất</span>
-        </button>
-      </template>
-
-      <template v-else>
+      <div
+        v-else
+        key="auth"
+        class="auth-card"
+        :class="{ 'is-hovered': cardGlow.active }"
+        :style="{ '--mx': `${cardGlow.x}%`, '--my': `${cardGlow.y}%` }"
+        @mousemove="handleMouseMove"
+        @mouseleave="handleMouseLeave"
+      >
         <div v-if="mode !== 'forgot'" class="tabs" role="tablist">
           <span
             class="tab-indicator"
@@ -202,8 +169,8 @@ const logout = () => {
             @reset-success="onResetSuccess"
           />
         </Transition>
-      </template>
-    </div>
+      </div>
+    </Transition>
 
     <SocialAuthModal
       :provider="socialProvider"
@@ -1209,5 +1176,184 @@ const logout = () => {
 .modal-fade-enter-from,
 .modal-fade-leave-to {
   opacity: 0;
+}
+
+.home-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.home-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 18px 40px -12px rgba(2, 6, 23, 0.4);
+}
+
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.home-brand-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4f46e5, #a855f7);
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.6);
+}
+
+.home-user-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-avatar-sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.home-user-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.home-user-text strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.home-user-text small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.home-logout-btn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.home-logout-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(239, 68, 68, 0.55);
+}
+
+.home-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 28px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.45);
+  text-align: left;
+}
+
+.home-hero-avatar {
+  width: 76px;
+  height: 76px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 12px 26px -6px rgba(79, 70, 229, 0.5);
+}
+
+.home-hero-content h1 {
+  margin: 8px 0 6px;
+  font-size: 24px;
+  color: #0f172a;
+}
+
+.home-hero-content p {
+  margin: 0;
+  font-size: 14.5px;
+  color: #475569;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.home-stat-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 16px 32px -12px rgba(2, 6, 23, 0.35);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat-value {
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.stat-value.stat-active {
+  color: #16a34a;
+}
+
+.stat-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
 }
 </style>
