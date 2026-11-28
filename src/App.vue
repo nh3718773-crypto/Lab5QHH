@@ -3,16 +3,14 @@ import { computed, ref } from 'vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
-import SocialAuthModal from './components/SocialAuthModal.vue'
 import { clearSession, getSavedSession, loginWithSocial } from './services/authStorage'
-import { getOAuthId, signInWithFacebook, signInWithGoogle } from './services/socialOAuth'
+import { signInWithFacebook, signInWithGoogle } from './services/socialOAuth'
 
 const mode = ref('login') // 'login' | 'register' | 'forgot'
 const currentUser = ref(getSavedSession())
 const notice = ref('')
 const socialError = ref('')
 const socialLoading = ref(false)
-const socialProvider = ref(null)
 const cardGlow = ref({ x: 50, y: 50, active: false })
 
 const userInitial = computed(() => {
@@ -50,40 +48,28 @@ const onLoginSuccess = (user) => {
   notice.value = 'Đăng nhập thành công!'
 }
 
-const openSocialModal = async (provider) => {
+const handleSocialLogin = async (provider) => {
+  if (socialLoading.value) return
   socialError.value = ''
   notice.value = ''
-
-  const configuredId = getOAuthId(provider)
-  if (!configuredId) {
-    socialProvider.value = provider
-    return
-  }
-
   socialLoading.value = true
+
   try {
     const profile =
-      provider === 'facebook'
-        ? await signInWithFacebook(configuredId)
-        : await signInWithGoogle(configuredId)
+      provider === 'facebook' ? await signInWithFacebook() : await signInWithGoogle()
 
     const user = loginWithSocial({
       ...profile,
       remember: true,
     })
-    onSocialAuthenticated(user)
+    const providerName = user.provider === 'facebook' ? 'Facebook' : 'Google'
+    currentUser.value = user
+    notice.value = `Đăng nhập qua ${providerName} thành công!`
   } catch (err) {
     socialError.value = err.message || 'Đăng nhập mạng xã hội thất bại.'
   } finally {
     socialLoading.value = false
   }
-}
-
-const onSocialAuthenticated = (user) => {
-  const providerName = user.provider === 'facebook' ? 'Facebook' : 'Google'
-  socialProvider.value = null
-  currentUser.value = user
-  notice.value = `Đăng nhập qua ${providerName} thành công!`
 }
 
 const onRegisterSuccess = (user) => {
@@ -187,14 +173,14 @@ const logout = () => {
             @switch-to-register="switchMode('register')"
             @switch-to-forgot="switchMode('forgot')"
             @login-success="onLoginSuccess"
-            @social-login="openSocialModal"
+            @social-login="handleSocialLogin"
           />
           <RegisterForm
             v-else-if="mode === 'register'"
             key="register"
             @switch-to-login="switchMode('login')"
             @register-success="onRegisterSuccess"
-            @social-login="openSocialModal"
+            @social-login="handleSocialLogin"
           />
           <ForgotPasswordForm
             v-else
@@ -205,12 +191,6 @@ const logout = () => {
         </Transition>
       </template>
     </div>
-
-    <SocialAuthModal
-      :provider="socialProvider"
-      @close="socialProvider = null"
-      @authenticated="onSocialAuthenticated"
-    />
   </main>
 </template>
 

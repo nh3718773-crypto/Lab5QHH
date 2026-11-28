@@ -1,40 +1,9 @@
 const GOOGLE_GSI_SRC = 'https://accounts.google.com/gsi/client'
 const FACEBOOK_SDK_SRC = 'https://connect.facebook.net/vi_VN/sdk.js'
 
-const STORAGE_KEYS = {
-  google: 'vue_auth_google_client_id',
-  facebook: 'vue_auth_facebook_app_id',
-}
-
 let googleScriptPromise = null
 let facebookScriptPromise = null
 let initializedFbAppId = null
-
-export function getOAuthId(provider) {
-  const envValue =
-    provider === 'facebook'
-      ? import.meta.env.VITE_FACEBOOK_APP_ID
-      : import.meta.env.VITE_GOOGLE_CLIENT_ID
-
-  if (envValue && String(envValue).trim()) {
-    return String(envValue).trim()
-  }
-
-  try {
-    return localStorage.getItem(STORAGE_KEYS[provider])?.trim() || ''
-  } catch {
-    return ''
-  }
-}
-
-export function saveOAuthId(provider, value) {
-  const clean = value.trim()
-  if (!clean) {
-    localStorage.removeItem(STORAGE_KEYS[provider])
-    return
-  }
-  localStorage.setItem(STORAGE_KEYS[provider], clean)
-}
 
 function loadScript(src, id) {
   return new Promise((resolve, reject) => {
@@ -98,9 +67,12 @@ async function ensureFacebookSdk(appId) {
   }
 }
 
-export async function signInWithGoogle(clientId = getOAuthId('google')) {
+export async function signInWithGoogle() {
+  const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
   if (!clientId) {
-    throw new Error('MISSING_GOOGLE_CLIENT_ID')
+    throw new Error(
+      'Chưa cấu hình VITE_GOOGLE_CLIENT_ID trong file .env. Vui lòng thêm Google Client ID để mở cửa sổ đăng nhập Google.',
+    )
   }
 
   await ensureGoogleGsi()
@@ -151,9 +123,12 @@ export async function signInWithGoogle(clientId = getOAuthId('google')) {
   }
 }
 
-export async function signInWithFacebook(appId = getOAuthId('facebook')) {
+export async function signInWithFacebook() {
+  const appId = (import.meta.env.VITE_FACEBOOK_APP_ID || '').trim()
   if (!appId) {
-    throw new Error('MISSING_FACEBOOK_APP_ID')
+    throw new Error(
+      'Chưa cấu hình VITE_FACEBOOK_APP_ID trong file .env. Vui lòng thêm Facebook App ID để mở cửa sổ đăng nhập Facebook.',
+    )
   }
 
   await ensureFacebookSdk(appId)
