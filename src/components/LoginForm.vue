@@ -4,11 +4,7 @@ import PasswordField from './PasswordField.vue'
 import { loginUser } from '../services/authStorage'
 import SocialLoginButtons from './SocialLoginButtons.vue'
 
-<<<<<<< HEAD
-const emit = defineEmits(['switch-to-register', 'login-success', 'social-login'])
-=======
-const emit = defineEmits(['switch-to-register', 'switch-to-forgot', 'login-success'])
->>>>>>> db461bf5243e146b025e50a8038edd9fb6d01077
+const emit = defineEmits(['switch-to-register', 'switch-to-forgot', 'login-success', 'social-login'])
 
 const form = reactive({
   email: '',
