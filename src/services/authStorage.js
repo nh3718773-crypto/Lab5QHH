@@ -1,5 +1,11 @@
 const USERS_KEY = 'vue_auth_users'
 const SESSION_KEY = 'vue_auth_session'
+const RESET_OTP_KEY = 'vue_auth_reset_otp'
+const OTP_TTL_MS = 5 * 60 * 1000
+
+function normalizeEmail(email) {
+  return email.trim().toLowerCase()
+}
 
 function readUsers() {
   try {
@@ -14,8 +20,21 @@ function writeUsers(users) {
   localStorage.setItem(USERS_KEY, JSON.stringify(users))
 }
 
+function readResetOtp() {
+  try {
+    const raw = sessionStorage.getItem(RESET_OTP_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function writeResetOtp(record) {
+  sessionStorage.setItem(RESET_OTP_KEY, JSON.stringify(record))
+}
+
 export function registerUser({ fullName, email, password }) {
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = normalizeEmail(email)
   const users = readUsers()
 
   if (users.some((u) => u.email === normalizedEmail)) {
@@ -51,7 +70,7 @@ function saveSession(sessionUser, remember) {
 }
 
 export function loginUser({ email, password, remember }) {
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = normalizeEmail(email)
   const users = readUsers()
   const user = users.find((u) => u.email === normalizedEmail && u.password === password)
 
@@ -106,6 +125,83 @@ export function loginWithSocial({ provider, fullName, email, remember = true }) 
   saveSession(sessionUser, remember)
 
   return sessionUser
+}
+
+export function requestPasswordResetOtp(email) {
+  const normalizedEmail = normalizeEmail(email)
+  const users = readUsers()
+  const user = users.find((u) => u.email === normalizedEmail)
+
+  if (!user) {
+    throw new Error('Email này chưa được đăng ký tài khoản.')
+  }
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000))
+  const expiresAt = Date.now() + OTP_TTL_MS
+
+  writeResetOtp({
+    email: normalizedEmail,
+    otp,
+    expiresAt,
+    verified: false,
+  })
+
+  return {
+    email: normalizedEmail,
+    otp,
+    expiresAt,
+  }
+}
+
+export function verifyResetOtp({ email, otp }) {
+  const normalizedEmail = normalizeEmail(email)
+  const record = readResetOtp()
+
+  if (!record || record.email !== normalizedEmail) {
+    throw new Error('Phiên OTP không tồn tại. Vui lòng gửi lại mã.')
+  }
+
+  if (Date.now() > record.expiresAt) {
+    sessionStorage.removeItem(RESET_OTP_KEY)
+    throw new Error('Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.')
+  }
+
+  if (otp.trim() !== record.otp) {
+    throw new Error('Mã OTP không chính xác.')
+  }
+
+  writeResetOtp({ ...record, verified: true })
+  return true
+}
+
+export function resetPasswordWithOtp({ email, otp, newPassword }) {
+  const normalizedEmail = normalizeEmail(email)
+  const record = readResetOtp()
+
+  if (!record || record.email !== normalizedEmail || !record.verified) {
+    throw new Error('Vui lòng xác thực mã OTP trước khi đặt lại mật khẩu.')
+  }
+
+  if (Date.now() > record.expiresAt) {
+    sessionStorage.removeItem(RESET_OTP_KEY)
+    throw new Error('Mã OTP đã hết hạn. Vui lòng thực hiện lại.')
+  }
+
+  if (otp.trim() !== record.otp) {
+    throw new Error('Mã OTP không hợp lệ.')
+  }
+
+  const users = readUsers()
+  const index = users.findIndex((u) => u.email === normalizedEmail)
+  if (index === -1) {
+    throw new Error('Không tìm thấy tài khoản tương ứng.')
+  }
+
+  users[index] = { ...users[index], password: newPassword }
+  writeUsers(users)
+  sessionStorage.removeItem(RESET_OTP_KEY)
+
+  return { email: normalizedEmail }
 }
 
 export function getSavedSession() {

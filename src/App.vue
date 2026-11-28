@@ -1,11 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue'
+import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import SocialAuthModal from './components/SocialAuthModal.vue'
 import { clearSession, getSavedSession } from './services/authStorage'
 
-const mode = ref('login')
+const mode = ref('login') // 'login' | 'register' | 'forgot'
 const currentUser = ref(getSavedSession())
 const notice = ref('')
 const socialProvider = ref(null)
@@ -60,6 +61,11 @@ const onRegisterSuccess = (user) => {
   mode.value = 'login'
 }
 
+const onResetSuccess = ({ email }) => {
+  notice.value = `Đặt lại mật khẩu thành công cho ${email}! Vui lòng đăng nhập bằng mật khẩu mới.`
+  mode.value = 'login'
+}
+
 const logout = () => {
   clearSession()
   currentUser.value = null
@@ -99,7 +105,7 @@ const logout = () => {
       </template>
 
       <template v-else>
-        <div class="tabs" role="tablist">
+        <div v-if="mode !== 'forgot'" class="tabs" role="tablist">
           <span
             class="tab-indicator"
             :class="{ 'is-register': mode === 'register' }"
@@ -132,15 +138,22 @@ const logout = () => {
             v-if="mode === 'login'"
             key="login"
             @switch-to-register="switchMode('register')"
+            @switch-to-forgot="switchMode('forgot')"
             @login-success="onLoginSuccess"
             @social-login="openSocialModal"
           />
           <RegisterForm
-            v-else
+            v-else-if="mode === 'register'"
             key="register"
             @switch-to-login="switchMode('login')"
             @register-success="onRegisterSuccess"
             @social-login="openSocialModal"
+          />
+          <ForgotPasswordForm
+            v-else
+            key="forgot"
+            @switch-to-login="switchMode('login')"
+            @reset-success="onResetSuccess"
           />
         </Transition>
       </template>
@@ -327,6 +340,171 @@ const logout = () => {
   margin: 6px 0 0;
   font-size: 13.5px;
   color: #64748b;
+  line-height: 1.45;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.step-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #64748b;
+  transition: all 0.25s ease;
+}
+
+.step-dot svg {
+  width: 14px;
+  height: 14px;
+}
+
+.step-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  transition: color 0.25s ease;
+}
+
+.step-item.active .step-dot {
+  background: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16);
+}
+
+.step-item.active .step-label {
+  color: #4f46e5;
+}
+
+.step-item.completed .step-dot {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.step-item.completed .step-label {
+  color: #059669;
+}
+
+.otp-demo-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #eef2ff;
+  border: 1px dashed #818cf8;
+  font-size: 13px;
+  color: #312e81;
+}
+
+.otp-demo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.otp-demo-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #4f46e5;
+}
+
+.otp-fill-btn {
+  padding: 6px 10px;
+  border: 1px solid #a5b4fc;
+  background: #ffffff;
+  color: #4f46e5;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.otp-fill-btn:hover {
+  background: #4f46e5;
+  color: #ffffff;
+  border-color: #4f46e5;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -2px rgba(79, 70, 229, 0.35);
+}
+
+.otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.otp-box {
+  width: 100%;
+  height: 48px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 11px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.18s ease;
+}
+
+.otp-box:hover {
+  border-color: #a5b4fc;
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.16);
+}
+
+.otp-box:focus {
+  outline: none;
+  border-color: #4f46e5;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16);
+  transform: translateY(-1px);
+}
+
+.otp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.resend-wait {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .field {
@@ -441,17 +619,23 @@ const logout = () => {
   background: #eef2ff;
   color: #4f46e5;
   border-color: #c7d2fe;
-  transform: scale(1.03);
+  transform: scale(1.05);
 }
 
 .toggle-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
+}
+
+.form-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .checkbox-row {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: 8px;
   padding: 4px 8px;
   margin-left: -8px;

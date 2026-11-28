@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, ref } from 'vue'
+import PasswordField from './PasswordField.vue'
 import { registerUser } from '../services/authStorage'
 import SocialLoginButtons from './SocialLoginButtons.vue'
 
@@ -100,60 +101,26 @@ const handleRegister = async () => {
       </div>
     </div>
 
-    <div class="field">
-      <label for="reg-password">Mật khẩu</label>
-      <div class="input-wrap has-action">
-        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="5" y="11" width="14" height="10" rx="2.5" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-        <input
-          id="reg-password"
-          v-model="form.password"
-          :type="showPassword ? 'text' : 'password'"
-          placeholder="Ít nhất 6 ký tự"
-          autocomplete="new-password"
-          required
-        />
-        <button
-          type="button"
-          class="toggle-btn"
-          :title="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-          :aria-label="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-          @click="showPassword = !showPassword"
-        >
-          <svg v-if="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M3 3l18 18" />
-            <path d="M10.58 10.58A2 2 0 0 0 13.42 13.42" />
-            <path d="M9.88 5.09A10.94 10.94 0 0 1 12 4.9c6.5 0 10 7.1 10 7.1a17.7 17.7 0 0 1-3.17 4.31" />
-            <path d="M6.61 6.61A17.7 17.7 0 0 0 2 12s3.5 7.1 10 7.1a10.9 10.9 0 0 0 5.39-1.41" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
-      </div>
-    </div>
+    <PasswordField
+      id="reg-password"
+      v-model="form.password"
+      label="Mật khẩu"
+      placeholder="Ít nhất 6 ký tự"
+      autocomplete="new-password"
+      :visible="showPassword"
+      @toggle-visible="showPassword = !showPassword"
+    />
 
-    <div class="field">
-      <label for="reg-confirm">Xác nhận mật khẩu</label>
-      <div class="input-wrap">
-        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M9 12.75 11.25 15 15 9.75" />
-          <rect x="5" y="11" width="14" height="10" rx="2.5" opacity="0" />
-          <path d="M12 3 4 7v5c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z" />
-        </svg>
-        <input
-          id="reg-confirm"
-          v-model="form.confirmPassword"
-          :type="showPassword ? 'text' : 'password'"
-          placeholder="Nhập lại mật khẩu"
-          autocomplete="new-password"
-          required
-        />
-      </div>
-    </div>
+    <PasswordField
+      id="reg-confirm"
+      v-model="form.confirmPassword"
+      label="Xác nhận mật khẩu"
+      placeholder="Nhập lại mật khẩu"
+      autocomplete="new-password"
+      icon="shield"
+      :visible="showPassword"
+      :show-toggle="false"
+    />
 
     <button type="submit" class="submit-btn" :disabled="loading">
       <span>{{ loading ? 'Đang tạo tài khoản...' : 'Đăng ký' }}</span>

@@ -1,9 +1,14 @@
 <script setup>
 import { reactive, ref } from 'vue'
+import PasswordField from './PasswordField.vue'
 import { loginUser } from '../services/authStorage'
 import SocialLoginButtons from './SocialLoginButtons.vue'
 
+<<<<<<< HEAD
 const emit = defineEmits(['switch-to-register', 'login-success', 'social-login'])
+=======
+const emit = defineEmits(['switch-to-register', 'switch-to-forgot', 'login-success'])
+>>>>>>> db461bf5243e146b025e50a8038edd9fb6d01077
 
 const form = reactive({
   email: '',
@@ -71,46 +76,26 @@ const handleLogin = async () => {
       </div>
     </div>
 
-    <div class="field">
-      <label for="login-password">Mật khẩu</label>
-      <div class="input-wrap has-action">
-        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <rect x="5" y="11" width="14" height="10" rx="2.5" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </svg>
-        <input
-          id="login-password"
-          v-model="form.password"
-          :type="showPassword ? 'text' : 'password'"
-          placeholder="Nhập mật khẩu"
-          autocomplete="current-password"
-          required
-        />
-        <button
-          type="button"
-          class="toggle-btn"
-          :title="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-          :aria-label="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-          @click="showPassword = !showPassword"
-        >
-          <svg v-if="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M3 3l18 18" />
-            <path d="M10.58 10.58A2 2 0 0 0 13.42 13.42" />
-            <path d="M9.88 5.09A10.94 10.94 0 0 1 12 4.9c6.5 0 10 7.1 10 7.1a17.7 17.7 0 0 1-3.17 4.31" />
-            <path d="M6.61 6.61A17.7 17.7 0 0 0 2 12s3.5 7.1 10 7.1a10.9 10.9 0 0 0 5.39-1.41" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
-      </div>
-    </div>
+    <PasswordField
+      id="login-password"
+      v-model="form.password"
+      label="Mật khẩu"
+      placeholder="Nhập mật khẩu"
+      autocomplete="current-password"
+      :visible="showPassword"
+      @toggle-visible="showPassword = !showPassword"
+    />
 
-    <label class="checkbox-row">
-      <input v-model="form.remember" type="checkbox" />
-      <span>Ghi nhớ đăng nhập</span>
-    </label>
+    <div class="form-options">
+      <label class="checkbox-row">
+        <input v-model="form.remember" type="checkbox" />
+        <span>Ghi nhớ đăng nhập</span>
+      </label>
+
+      <button type="button" class="link-btn" @click="emit('switch-to-forgot')">
+        Quên mật khẩu?
+      </button>
+    </div>
 
     <button type="submit" class="submit-btn" :disabled="loading">
       <span>{{ loading ? 'Đang xử lý...' : 'Đăng nhập' }}</span>
