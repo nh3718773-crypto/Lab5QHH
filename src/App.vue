@@ -4,11 +4,14 @@ import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import SocialAuthModal from './components/SocialAuthModal.vue'
-import { clearSession, getSavedSession } from './services/authStorage'
+import { clearSession, getSavedSession, loginWithSocial } from './services/authStorage'
+import { getOAuthId, signInWithFacebook, signInWithGoogle } from './services/socialOAuth'
 
 const mode = ref('login') // 'login' | 'register' | 'forgot'
 const currentUser = ref(getSavedSession())
 const notice = ref('')
+const socialError = ref('')
+const socialLoading = ref(false)
 const socialProvider = ref(null)
 const cardGlow = ref({ x: 50, y: 50, active: false })
 
@@ -38,15 +41,42 @@ const handleMouseLeave = () => {
 const switchMode = (nextMode) => {
   mode.value = nextMode
   notice.value = ''
+  socialError.value = ''
 }
 
 const onLoginSuccess = (user) => {
   currentUser.value = user
+  socialError.value = ''
   notice.value = 'Đăng nhập thành công!'
 }
 
-const openSocialModal = (provider) => {
-  socialProvider.value = provider
+const openSocialModal = async (provider) => {
+  socialError.value = ''
+  notice.value = ''
+
+  const configuredId = getOAuthId(provider)
+  if (!configuredId) {
+    socialProvider.value = provider
+    return
+  }
+
+  socialLoading.value = true
+  try {
+    const profile =
+      provider === 'facebook'
+        ? await signInWithFacebook(configuredId)
+        : await signInWithGoogle(configuredId)
+
+    const user = loginWithSocial({
+      ...profile,
+      remember: true,
+    })
+    onSocialAuthenticated(user)
+  } catch (err) {
+    socialError.value = err.message || 'Đăng nhập mạng xã hội thất bại.'
+  } finally {
+    socialLoading.value = false
+  }
 }
 
 const onSocialAuthenticated = (user) => {
@@ -86,7 +116,16 @@ const logout = () => {
       @mouseleave="handleMouseLeave"
     >
       <template v-if="currentUser">
-        <div class="avatar">{{ userInitial }}</div>
+        <div class="avatar">
+          <img
+            v-if="currentUser.avatarUrl"
+            :src="currentUser.avatarUrl"
+            :alt="currentUser.fullName"
+            class="avatar-img"
+            referrerpolicy="no-referrer"
+          />
+          <span v-else>{{ userInitial }}</span>
+        </div>
         <div class="profile-info">
           <h2>{{ currentUser.fullName }}</h2>
           <p class="profile-email">{{ currentUser.email }}</p>
@@ -97,6 +136,10 @@ const logout = () => {
 
         <Transition name="alert-pop">
           <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+        </Transition>
+
+        <Transition name="alert-pop">
+          <div v-if="socialError" class="alert alert-error">{{ socialError }}</div>
         </Transition>
 
         <button type="button" class="submit-btn logout-btn" @click="logout">
@@ -131,6 +174,10 @@ const logout = () => {
 
         <Transition name="alert-pop">
           <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+        </Transition>
+
+        <Transition name="alert-pop">
+          <div v-if="socialError" class="alert alert-error">{{ socialError }}</div>
         </Transition>
 
         <Transition name="form-swap" mode="out-in">
@@ -803,6 +850,7 @@ const logout = () => {
   width: 72px;
   height: 72px;
   border-radius: 999px;
+  overflow: hidden;
   background: linear-gradient(135deg, #4f46e5, #7c3aed);
   color: #ffffff;
   display: flex;
@@ -812,6 +860,12 @@ const logout = () => {
   font-weight: 700;
   box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.5);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .avatar:hover {

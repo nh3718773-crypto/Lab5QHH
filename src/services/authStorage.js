@@ -89,7 +89,7 @@ export function loginUser({ email, password, remember }) {
   return sessionUser
 }
 
-export function loginWithSocial({ provider, fullName, email, remember = true }) {
+export function loginWithSocial({ provider, fullName, email, avatarUrl = '', remember = true }) {
   const normalizedProvider = provider === 'facebook' ? 'facebook' : 'google'
   const normalizedEmail = email.trim().toLowerCase()
   const cleanName = fullName.trim()
@@ -108,12 +108,23 @@ export function loginWithSocial({ provider, fullName, email, remember = true }) 
       email: normalizedEmail,
       password: null,
       provider: normalizedProvider,
+      avatarUrl,
     }
     users.push(user)
     writeUsers(users)
-  } else if (!user.provider) {
-    user.provider = normalizedProvider
-    writeUsers(users)
+  } else {
+    let changed = false
+    if (!user.provider) {
+      user.provider = normalizedProvider
+      changed = true
+    }
+    if (avatarUrl && user.avatarUrl !== avatarUrl) {
+      user.avatarUrl = avatarUrl
+      changed = true
+    }
+    if (changed) {
+      writeUsers(users)
+    }
   }
 
   const sessionUser = {
@@ -121,6 +132,7 @@ export function loginWithSocial({ provider, fullName, email, remember = true }) 
     fullName: user.fullName,
     email: user.email,
     provider: user.provider || normalizedProvider,
+    avatarUrl: user.avatarUrl || avatarUrl || '',
   }
   saveSession(sessionUser, remember)
 
