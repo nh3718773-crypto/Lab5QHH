@@ -3,14 +3,16 @@ import { computed, ref } from 'vue'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
+import SocialAuthModal from './components/SocialAuthModal.vue'
 import { clearSession, getSavedSession, loginWithSocial } from './services/authStorage'
-import { signInWithFacebook, signInWithGoogle } from './services/socialOAuth'
+import { hasOAuthConfig, signInWithFacebook, signInWithGoogle } from './services/socialOAuth'
 
 const mode = ref('login') // 'login' | 'register' | 'forgot'
 const currentUser = ref(getSavedSession())
 const notice = ref('')
 const socialError = ref('')
 const socialLoading = ref(false)
+const socialProvider = ref(null)
 const cardGlow = ref({ x: 50, y: 50, active: false })
 
 const userInitial = computed(() => {
@@ -48,10 +50,23 @@ const onLoginSuccess = (user) => {
   notice.value = 'Đăng nhập thành công!'
 }
 
+const onSocialAuthenticated = (user) => {
+  const providerName = user.provider === 'facebook' ? 'Facebook' : 'Google'
+  socialProvider.value = null
+  currentUser.value = user
+  notice.value = `Đăng nhập qua ${providerName} thành công!`
+}
+
 const handleSocialLogin = async (provider) => {
   if (socialLoading.value) return
   socialError.value = ''
   notice.value = ''
+
+  if (!hasOAuthConfig(provider)) {
+    socialProvider.value = provider
+    return
+  }
+
   socialLoading.value = true
 
   try {
@@ -62,9 +77,7 @@ const handleSocialLogin = async (provider) => {
       ...profile,
       remember: true,
     })
-    const providerName = user.provider === 'facebook' ? 'Facebook' : 'Google'
-    currentUser.value = user
-    notice.value = `Đăng nhập qua ${providerName} thành công!`
+    onSocialAuthenticated(user)
   } catch (err) {
     socialError.value = err.message || 'Đăng nhập mạng xã hội thất bại.'
   } finally {
@@ -191,6 +204,12 @@ const logout = () => {
         </Transition>
       </template>
     </div>
+
+    <SocialAuthModal
+      :provider="socialProvider"
+      @close="socialProvider = null"
+      @authenticated="onSocialAuthenticated"
+    />
   </main>
 </template>
 

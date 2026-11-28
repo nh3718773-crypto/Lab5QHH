@@ -67,6 +67,16 @@ async function ensureFacebookSdk(appId) {
   }
 }
 
+export function hasOAuthConfig(provider) {
+  if (provider === 'facebook') {
+    return Boolean((import.meta.env.VITE_FACEBOOK_APP_ID || '').trim())
+  }
+  if (provider === 'google') {
+    return Boolean((import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim())
+  }
+  return false
+}
+
 export async function signInWithGoogle() {
   const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
   if (!clientId) {
