@@ -82,8 +82,8 @@ export const PROMO_CODES = {
 export const SHIPPING_FEE = 30000
 export const FREE_SHIPPING_THRESHOLD = 1000000
 
-export function calculateOrderTotals(items, promoCode = '') {
-  const catalogMap = new Map(PRODUCTS.map((p) => [p.id, p]))
+export function calculateOrderTotals(items, promoCode = '', productsList = PRODUCTS) {
+  const catalogMap = new Map((productsList || PRODUCTS).map((p) => [p.id, p]))
   const normalizedItems = []
   let subtotal = 0
 
