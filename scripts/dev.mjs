@@ -60,3 +60,4 @@ const viteProc = spawn(
 )
 children.push(viteProc)
 viteProc.on('exit', (code) => shutdown(code ?? 0))
+
