@@ -1,0 +1,260 @@
+{
+  "categories": [
+    {
+      "id": "all",
+      "name": "Tất cả"
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop"
+    },
+    {
+      "id": "phone",
+      "name": "Điện thoại"
+    },
+    {
+      "id": "audio",
+      "name": "Âm thanh"
+    },
+    {
+      "id": "monitor",
+      "name": "Màn hình"
+    },
+    {
+      "id": "accessory",
+      "name": "Phụ kiện"
+    }
+  ],
+  "products": [
+    {
+      "id": "SP001",
+      "name": "MacBook Air M3 13 inch 16GB/256GB",
+      "category": "laptop",
+      "brand": "Apple",
+      "price": 26990000,
+      "originalPrice": 29990000,
+      "discountPercent": 10,
+      "rating": 4.9,
+      "reviewCount": 128,
+      "stock": 15,
+      "badge": "Bán chạy",
+      "imageUrl": "https://placehold.co/400x300/1e293b/f8fafc?text=MacBook+Air+M3",
+      "specs": [
+        "Apple M3 8-core",
+        "RAM 16GB",
+        "SSD 256GB",
+        "Pin 18 giờ"
+      ],
+      "description": "Thiết kế mỏng nhẹ vỏ nhôm nguyên khối, hiệu năng mạnh mẽ cho công việc và học tập."
+    },
+    {
+      "id": "SP002",
+      "name": "Laptop ASUS ROG Strix G16 RTX 4060",
+      "category": "laptop",
+      "brand": "ASUS",
+      "price": 34490000,
+      "originalPrice": 37990000,
+      "discountPercent": 9,
+      "rating": 4.8,
+      "reviewCount": 64,
+      "stock": 8,
+      "badge": "Gaming",
+      "imageUrl": "https://placehold.co/400x300/0f172a/38bdf8?text=ROG+Strix+G16",
+      "specs": [
+        "Core i7-13650HX",
+        "RTX 4060 8GB",
+        "RAM 16GB DDR5",
+        "16\" 165Hz"
+      ],
+      "description": "Laptop gaming hiệu năng cao với hệ thống tản nhiệt 3 quạt và màn hình tần số quét cao."
+    },
+    {
+      "id": "SP003",
+      "name": "iPhone 16 Pro Max 256GB",
+      "category": "phone",
+      "brand": "Apple",
+      "price": 31990000,
+      "originalPrice": 34990000,
+      "discountPercent": 9,
+      "rating": 4.9,
+      "reviewCount": 245,
+      "stock": 22,
+      "badge": "Mới",
+      "imageUrl": "https://placehold.co/400x300/18181b/e4e4e7?text=iPhone+16+Pro+Max",
+      "specs": [
+        "Chip A18 Pro",
+        "6.9\" Super Retina",
+        "Camera 48MP",
+        "Titan tự nhiên"
+      ],
+      "description": "Flagship cao cấp với nút Camera Control mới, quay video 4K 120fps."
+    },
+    {
+      "id": "SP004",
+      "name": "Samsung Galaxy S24 Ultra 12GB/256GB",
+      "category": "phone",
+      "brand": "Samsung",
+      "price": 25990000,
+      "originalPrice": 33990000,
+      "discountPercent": 24,
+      "rating": 4.8,
+      "reviewCount": 189,
+      "stock": 19,
+      "badge": "Giảm sâu",
+      "imageUrl": "https://placehold.co/400x300/1e1b4b/c7d2fe?text=Galaxy+S24+Ultra",
+      "specs": [
+        "Snapdragon 8 Gen 3",
+        "Bút S-Pen",
+        "Camera 200MP",
+        "Galaxy AI"
+      ],
+      "description": "Màn hình phẳng Dynamic AMOLED 2X chống chói, tích hợp bộ tính năng AI thông minh."
+    },
+    {
+      "id": "SP005",
+      "name": "Tai nghe Sony WH-1000XM5 Chống ồn",
+      "category": "audio",
+      "brand": "Sony",
+      "price": 6990000,
+      "originalPrice": 8490000,
+      "discountPercent": 18,
+      "rating": 4.9,
+      "reviewCount": 97,
+      "stock": 30,
+      "badge": "Yêu thích",
+      "imageUrl": "https://placehold.co/400x300/27272a/fafafa?text=Sony+WH-1000XM5",
+      "specs": [
+        "Chống ồn ANC",
+        "8 Micro",
+        "Pin 30 giờ",
+        "Bluetooth 5.2"
+      ],
+      "description": "Tai nghe chụp tai chống ồn hàng đầu với chất âm Hi-Res Audio và đệm tai siêu êm."
+    },
+    {
+      "id": "SP006",
+      "name": "AirPods Pro 2 (USB-C)",
+      "category": "audio",
+      "brand": "Apple",
+      "price": 5490000,
+      "originalPrice": 6190000,
+      "discountPercent": 11,
+      "rating": 4.8,
+      "reviewCount": 312,
+      "stock": 40,
+      "badge": "Bán chạy",
+      "imageUrl": "https://placehold.co/400x300/f1f5f9/0f172a?text=AirPods+Pro+2",
+      "specs": [
+        "Chip H2",
+        "Chống ồn 2x",
+        "Kháng nước IP54",
+        "MagSafe USB-C"
+      ],
+      "description": "Âm thanh thích ứng thông minh, khử ồn chủ động và chuyển đổi mượt mà giữa các thiết bị Apple."
+    },
+    {
+      "id": "SP007",
+      "name": "Màn hình LG UltraGear 27GS75Q 27\" 2K 180Hz",
+      "category": "monitor",
+      "brand": "LG",
+      "price": 6890000,
+      "originalPrice": 7990000,
+      "discountPercent": 14,
+      "rating": 4.7,
+      "reviewCount": 53,
+      "stock": 12,
+      "badge": "",
+      "imageUrl": "https://placehold.co/400x300/09090b/f43f5e?text=LG+UltraGear+27%22",
+      "specs": [
+        "27\" QHD 2K",
+        "IPS 1ms",
+        "180Hz",
+        "99% sRGB"
+      ],
+      "description": "Màn hình độ phân giải 2K sắc nét, tần số quét 180Hz phù hợp cả chơi game và đồ họa."
+    },
+    {
+      "id": "SP008",
+      "name": "Bàn phím cơ Keychron K2 Pro QMK/VIA",
+      "category": "accessory",
+      "brand": "Keychron",
+      "price": 2190000,
+      "originalPrice": 2490000,
+      "discountPercent": 12,
+      "rating": 4.8,
+      "reviewCount": 76,
+      "stock": 25,
+      "badge": "Hot",
+      "imageUrl": "https://placehold.co/400x300/1f2937/fbbf24?text=Keychron+K2+Pro",
+      "specs": [
+        "Layout 75%",
+        "Hot-swappable",
+        "Bluetooth/USB-C",
+        "Keycap PBT"
+      ],
+      "description": "Bàn phím cơ không dây hỗ trợ Mac/Windows, tùy biến phím dễ dàng qua QMK/VIA."
+    },
+    {
+      "id": "SP009",
+      "name": "Chuột Logitech MX Master 3S",
+      "category": "accessory",
+      "brand": "Logitech",
+      "price": 2350000,
+      "originalPrice": 2790000,
+      "discountPercent": 16,
+      "rating": 4.9,
+      "reviewCount": 142,
+      "stock": 18,
+      "badge": "Văn phòng",
+      "imageUrl": "https://placehold.co/400x300/334155/f8fafc?text=MX+Master+3S",
+      "specs": [
+        "8000 DPI",
+        "Click siêu êm",
+        "Cuộn MagSpeed",
+        "3 thiết bị"
+      ],
+      "description": "Chuột công thái học cao cấp cho lập trình viên và dân văn phòng, dùng được trên mặt kính."
+    },
+    {
+      "id": "SP010",
+      "name": "Sạc dự phòng Anker Prime 20.000mAh 200W",
+      "category": "accessory",
+      "brand": "Anker",
+      "price": 2890000,
+      "originalPrice": 3290000,
+      "discountPercent": 12,
+      "rating": 4.8,
+      "reviewCount": 41,
+      "stock": 10,
+      "badge": "Công suất lớn",
+      "imageUrl": "https://placehold.co/400x300/020617/22d3ee?text=Anker+Prime+200W",
+      "specs": [
+        "20.000mAh",
+        "200W Max",
+        "2 USB-C + 1 USB-A",
+        "Màn OLED"
+      ],
+      "description": "Sạc nhanh được cho cả laptop lẫn điện thoại cùng lúc, có màn hình hiển thị công suất trực tiếp."
+    }
+  ],
+  "carts": [],
+  "orders": [
+    {
+      "userId": "1796053268240",
+      "customerName": "Tài Nguyễn Hiền",
+      "customerEmail": "tainhpk04663@gmail.com",
+      "items": [
+        {
+          "productId": "SP008",
+          "name": "Bàn phím cơ Keychron K2 Pro QMK/VIA",
+          "price": 2190000,
+          "quantity": 2
+        }
+      ],
+      "total": 4380000,
+      "createdAt": "2026-12-01T07:48:30.569Z",
+      "id": "ZRXTcahdNXA"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

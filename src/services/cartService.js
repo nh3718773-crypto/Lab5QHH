@@ -1,3 +1,5 @@
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '')
+
 export const SHIPPING_FEE = 30000
 export const FREE_SHIPPING_THRESHOLD = 1000000
 
@@ -93,32 +95,65 @@ export function computeCartSummary(cartEntries, products, promoCode = '') {
 }
 
 export async function fetchProducts() {
-  const data = await requestJson('/api/products')
-  return data.products || []
+  const data = await requestJson(`${API_BASE_URL}/products`)
+  return Array.isArray(data) ? data : data.products || []
 }
 
 export async function fetchCart(userId) {
-  const data = await requestJson(`/api/cart?userId=${encodeURIComponent(userId)}`)
-  return data.items || []
+  const data = await requestJson(`${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`)
+  return Array.isArray(data) ? data[0]?.items || [] : data.items || []
 }
 
 export async function saveCart(userId, items) {
-  const data = await requestJson('/api/cart', {
-    method: 'PUT',
+  const existingList = await requestJson(
+    `${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`,
+  )
+  const existing = Array.isArray(existingList) ? existingList[0] : null
+
+  if (existing?.id) {
+    const updated = await requestJson(`${API_BASE_URL}/carts/${encodeURIComponent(existing.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ items }),
+    })
+    return updated.items || []
+  }
+
+  const created = await requestJson(`${API_BASE_URL}/carts`, {
+    method: 'POST',
     body: JSON.stringify({ userId, items }),
   })
-  return data.items || []
+  return created.items || []
 }
 
 export async function fetchOrders(userId) {
-  const data = await requestJson(`/api/orders?userId=${encodeURIComponent(userId)}`)
-  return data.orders || []
+  const data = await requestJson(`${API_BASE_URL}/orders?userId=${encodeURIComponent(userId)}`)
+  const list = Array.isArray(data) ? data : data.orders || []
+  return list.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
 }
 
 export async function placeOrder({ userId, items, promoCode, note }) {
-  const data = await requestJson('/api/orders', {
+  const products = await fetchProducts()
+  const summary = computeCartSummary(items, products, promoCode)
+  const order = await requestJson(`${API_BASE_URL}/orders`, {
     method: 'POST',
-    body: JSON.stringify({ userId, items, promoCode, note }),
+    body: JSON.stringify({
+      userId,
+      items: summary.detailedItems.map(({ id, name, price, quantity, lineTotal }) => ({
+        productId: id,
+        name,
+        price,
+        quantity,
+        lineTotal,
+      })),
+      subtotal: summary.subtotal,
+      discount: summary.discount,
+      shippingFee: summary.shippingFee,
+      total: summary.total,
+      promoCode: summary.promoCode,
+      note: String(note || '').trim(),
+      createdAt: new Date().toISOString(),
+    }),
   })
-  return data.order
+  await saveCart(userId, [])
+  return order
 }
