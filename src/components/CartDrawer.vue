@@ -1,6 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { formatVnd, PROMO_CODES } from '../services/cartService'
+import { formatVnd, getOrderById, PROMO_CODES } from '../services/cartService'
+import {
+  buildPaymentCode,
+  buildSepayQrUrl,
+  checkSepayTransaction,
+  getSepayConfig,
+} from '../services/sepayService'
 
 const props = defineProps({
   open: {
@@ -40,14 +46,130 @@ const emit = defineEmits([
   'clear-cart',
   'apply-promo',
   'checkout',
+  'order-paid',
 ])
 
 const activeTab = ref('cart') // 'cart' | 'orders'
 const promoInput = ref(props.appliedPromo)
 const promoFeedback = ref('')
 const note = ref('')
+const paymentMethod = ref('sepay_qr') // 'sepay_qr' | 'cod'
+
+const sepayConfig = getSepayConfig()
+const checkingPayment = ref(false)
+const paymentCheckMessage = ref('')
+const paymentCheckError = ref('')
+const copiedCode = ref(false)
+const selectedQrOrderId = ref('')
 
 const promoHints = computed(() => Object.keys(PROMO_CODES))
+
+const activeQrOrder = computed(() => {
+  if (selectedQrOrderId.value) {
+    const found = props.orders.find((o) => o.id === selectedQrOrderId.value)
+    if (found?.paymentMethod === 'sepay_qr') return found
+  }
+  if (props.lastOrder?.paymentMethod === 'sepay_qr') {
+    return props.lastOrder
+  }
+  return null
+})
+
+const displayedOrder = computed(() => activeQrOrder.value || props.lastOrder)
+
+const qrPaymentCode = computed(() => {
+  if (!activeQrOrder.value) return ''
+  return activeQrOrder.value.paymentCode || buildPaymentCode(activeQrOrder.value.id)
+})
+
+const qrImageUrl = computed(() => {
+  if (!activeQrOrder.value) return ''
+  return buildSepayQrUrl({
+    amount: activeQrOrder.value.total,
+    paymentCode: qrPaymentCode.value,
+  })
+})
+
+const verifySepayPayment = async () => {
+  const order = activeQrOrder.value
+  if (!order || order.paymentStatus === 'paid' || checkingPayment.value) return
+
+  checkingPayment.value = true
+  paymentCheckError.value = ''
+  paymentCheckMessage.value = ''
+
+  try {
+    // 1. Kiểm tra xem SePay Webhook đã cập nhật đơn trong db.json chưa
+    const latestOrder = await getOrderById(order.id).catch(() => null)
+    if (latestOrder?.paymentStatus === 'paid') {
+      paymentCheckMessage.value = 'Webhook SePay đã xác nhận thanh toán thành công!'
+      emit('order-paid', {
+        orderId: latestOrder.id,
+        alreadyPaidInDb: true,
+        updatedOrder: latestOrder,
+      })
+      return
+    }
+
+    // 2. Nếu chưa có webhook, đối chiếu trực tiếp qua SePay API khi bấm nút
+    if (sepayConfig.hasApiToken && sepayConfig.hasBankConfig) {
+      const result = await checkSepayTransaction({
+        amount: order.total,
+        paymentCode: qrPaymentCode.value,
+      })
+
+      if (result.paid) {
+        paymentCheckMessage.value = 'Đã nhận được tiền qua SePay! Đơn hàng đã được xác nhận.'
+        emit('order-paid', {
+          orderId: order.id,
+          paymentInfo: {
+            sepayTransactionId: result.transaction?.id || '',
+            sepayReference: result.transaction?.referenceNumber || '',
+          },
+        })
+        return
+      }
+    }
+
+    paymentCheckMessage.value =
+      'Chưa nhận được xác nhận thanh toán từ SePay. Nếu bạn vừa chuyển khoản, vui lòng bấm kiểm tra lại sau vài giây.'
+  } catch (err) {
+    paymentCheckError.value = err?.message || 'Không thể kiểm tra giao dịch SePay.'
+  } finally {
+    checkingPayment.value = false
+  }
+}
+
+const confirmDemoPaid = () => {
+  const order = activeQrOrder.value
+  if (!order || order.paymentStatus === 'paid') return
+  paymentCheckError.value = ''
+  paymentCheckMessage.value = 'Đã xác nhận thanh toán (chế độ Demo).'
+  emit('order-paid', {
+    orderId: order.id,
+    paymentInfo: { demoConfirmed: true },
+  })
+}
+
+const openOrderQr = (order) => {
+  selectedQrOrderId.value = order.id
+  paymentCheckMessage.value = ''
+  paymentCheckError.value = ''
+  activeTab.value = 'cart'
+}
+
+const copyPaymentCode = async () => {
+  if (!qrPaymentCode.value) return
+  try {
+    await navigator.clipboard.writeText(qrPaymentCode.value)
+    copiedCode.value = true
+    setTimeout(() => {
+      copiedCode.value = false
+    }, 1500)
+  } catch {
+    copiedCode.value = false
+  }
+}
 
 watch(
   () => props.open,
@@ -55,6 +177,10 @@ watch(
     if (isOpen) {
       promoInput.value = props.appliedPromo
       promoFeedback.value = ''
+      paymentCheckMessage.value = ''
+      paymentCheckError.value = ''
+    } else {
+      selectedQrOrderId.value = ''
     }
   },
 )
@@ -89,7 +215,9 @@ const removePromo = () => {
 }
 
 const handleCheckout = () => {
-  emit('checkout', { note: note.value })
+  paymentCheckMessage.value = ''
+  paymentCheckError.value = ''
+  emit('checkout', { note: note.value, paymentMethod: paymentMethod.value })
   note.value = ''
 }
 
@@ -141,12 +269,88 @@ const formatDate = (iso) => {
 
           <div v-if="activeTab === 'cart'" class="drawer-body">
             <Transition name="alert-pop">
-              <div v-if="lastOrder" class="order-success-card">
-                <strong>Đặt hàng thành công! (#{{ lastOrder.id }})</strong>
+              <div v-if="displayedOrder" class="order-success-card">
+                <strong>Đơn hàng #{{ displayedOrder.id }}</strong>
                 <p>
-                  Tổng thanh toán: <strong>{{ formatVnd(lastOrder.total) }}</strong> — Trạng thái:
-                  {{ lastOrder.status }}
+                  Tổng thanh toán: <strong>{{ formatVnd(displayedOrder.total) }}</strong> — Trạng thái:
+                  <strong>{{ displayedOrder.status }}</strong>
                 </p>
+
+                <div v-if="activeQrOrder" class="sepay-qr-box">
+                  <div v-if="activeQrOrder.paymentStatus === 'paid'" class="sepay-paid-banner">
+                    ✓ Thanh toán SePay thành công! Cảm ơn bạn đã mua hàng.
+                  </div>
+
+                  <template v-else>
+                    <p class="sepay-guide">
+                      Quét mã QR bằng ứng dụng ngân hàng để thanh toán tự động qua <strong>SePay</strong>:
+                    </p>
+
+                    <div class="sepay-qr-frame">
+                      <img
+                        :src="qrImageUrl"
+                        alt="Mã QR thanh toán SePay"
+                        class="sepay-qr-img"
+                      />
+                    </div>
+
+                    <div class="sepay-info-list">
+                      <div>
+                        <span>Ngân hàng</span>
+                        <strong>{{ sepayConfig.bankCode }}</strong>
+                      </div>
+                      <div>
+                        <span>Số tài khoản</span>
+                        <strong>{{ sepayConfig.accountNumber }}</strong>
+                      </div>
+                      <div>
+                        <span>Chủ tài khoản</span>
+                        <strong>{{ sepayConfig.accountName }}</strong>
+                      </div>
+                      <div>
+                        <span>Số tiền</span>
+                        <strong class="sepay-amount">{{ formatVnd(activeQrOrder.total) }}</strong>
+                      </div>
+                      <div>
+                        <span>Nội dung CK</span>
+                        <span class="sepay-code-wrap">
+                          <strong>{{ qrPaymentCode }}</strong>
+                          <button type="button" class="copy-code-btn" @click="copyPaymentCode">
+                            {{ copiedCode ? 'Đã chép' : 'Chép' }}
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+
+                    <p v-if="!sepayConfig.hasBankConfig || !sepayConfig.hasApiToken" class="sepay-env-hint">
+                      Cấu hình <code>VITE_SEPAY_BANK_CODE</code>, <code>VITE_SEPAY_ACCOUNT_NUMBER</code> và
+                      <code>VITE_SEPAY_API_TOKEN</code> trong <code>.env</code> để đối chiếu giao dịch thật.
+                    </p>
+
+                    <p v-if="paymentCheckMessage" class="sepay-status-msg">{{ paymentCheckMessage }}</p>
+                    <p v-if="paymentCheckError" class="sepay-error-msg">{{ paymentCheckError }}</p>
+
+                    <div class="sepay-actions">
+                      <button
+                        type="button"
+                        class="submit-btn sepay-check-btn"
+                        :disabled="checkingPayment"
+                        @click="verifySepayPayment()"
+                      >
+                        {{ checkingPayment ? 'Đang kiểm tra...' : 'Kiểm tra thanh toán' }}
+                      </button>
+
+                      <button
+                        v-if="!sepayConfig.hasApiToken || !sepayConfig.hasBankConfig"
+                        type="button"
+                        class="clear-cart-btn sepay-demo-btn"
+                        @click="confirmDemoPaid"
+                      >
+                        Xác nhận Demo
+                      </button>
+                    </div>
+                  </template>
+                </div>
               </div>
             </Transition>
 
@@ -276,6 +480,26 @@ const formatDate = (iso) => {
                 />
               </div>
 
+              <div class="field">
+                <label>Phương thức thanh toán</label>
+                <div class="payment-method-group">
+                  <label class="payment-option" :class="{ active: paymentMethod === 'sepay_qr' }">
+                    <input v-model="paymentMethod" type="radio" value="sepay_qr" />
+                    <div>
+                      <strong>Chuyển khoản QR (SePay)</strong>
+                      <small>Quét VietQR, tự động đối chiếu giao dịch</small>
+                    </div>
+                  </label>
+                  <label class="payment-option" :class="{ active: paymentMethod === 'cod' }">
+                    <input v-model="paymentMethod" type="radio" value="cod" />
+                    <div>
+                      <strong>Thanh toán khi nhận hàng (COD)</strong>
+                      <small>Trả tiền mặt khi shipper giao tới</small>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
               <div class="summary-card">
                 <div class="summary-row">
                   <span>Tạm tính ({{ summary.totalQuantity }} sản phẩm)</span>
@@ -342,7 +566,17 @@ const formatDate = (iso) => {
                 <div class="order-card-foot">
                   <span v-if="order.promoCode" class="order-promo">Mã: {{ order.promoCode }}</span>
                   <span v-else></span>
-                  <strong>Tổng: {{ formatVnd(order.total) }}</strong>
+                  <div class="order-foot-right">
+                    <button
+                      v-if="order.paymentMethod === 'sepay_qr' && order.paymentStatus !== 'paid'"
+                      type="button"
+                      class="order-qr-btn"
+                      @click="openOrderQr(order)"
+                    >
+                      Xem QR / Kiểm tra
+                    </button>
+                    <strong>Tổng: {{ formatVnd(order.total) }}</strong>
+                  </div>
                 </div>
               </article>
             </div>
@@ -880,5 +1114,180 @@ const formatDate = (iso) => {
 .drawer-fade-enter-from .cart-drawer,
 .drawer-fade-leave-to .cart-drawer {
   transform: translateX(100%);
+}
+
+.payment-method-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.payment-option.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.payment-option input {
+  margin-top: 3px;
+}
+
+.payment-option div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.payment-option strong {
+  font-size: 13px;
+  color: #111827;
+}
+
+.payment-option small {
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
+.sepay-qr-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #86efac;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sepay-guide {
+  margin: 0;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+
+.sepay-qr-frame {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.sepay-qr-img {
+  width: 210px;
+  height: auto;
+  display: block;
+}
+
+.sepay-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12.5px;
+}
+
+.sepay-info-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.sepay-info-list span {
+  color: #64748b;
+}
+
+.sepay-amount {
+  color: #dc2626;
+}
+
+.sepay-code-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-code-btn {
+  padding: 2px 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sepay-env-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: #92400e;
+  background: #fef3c7;
+  padding: 8px 10px;
+  border: 1px solid #fcd34d;
+}
+
+.sepay-status-msg {
+  margin: 0;
+  font-size: 12px;
+  color: #1d4ed8;
+}
+
+.sepay-error-msg {
+  margin: 0;
+  font-size: 12px;
+  color: #b91c1c;
+}
+
+.sepay-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sepay-check-btn {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.sepay-demo-btn {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.order-foot-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.order-qr-btn {
+  padding: 4px 10px;
+  border: 1px solid #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sepay-paid-banner {
+  padding: 10px 12px;
+  background: #dcfce7;
+  border: 1px solid #4ade80;
+  color: #166534;
+  font-size: 13px;
+  font-weight: 700;
 }
 </style>

@@ -8,6 +8,7 @@ import {
   fetchOrders,
   fetchProducts,
   formatVnd,
+  markOrderPaid,
   placeOrder,
   saveCart,
 } from '../services/cartService'
@@ -138,7 +139,7 @@ const clearCart = async () => {
   await persistCart([])
 }
 
-const handleCheckout = async ({ note }) => {
+const handleCheckout = async ({ note, paymentMethod = 'cod' }) => {
   if (cartSummary.value.detailedItems.length === 0) return
   cartError.value = ''
   checkoutLoading.value = true
@@ -149,6 +150,7 @@ const handleCheckout = async ({ note }) => {
       items: cartItems.value,
       promoCode: appliedPromo.value,
       note,
+      paymentMethod,
     })
     lastOrder.value = order
     orders.value = [order, ...orders.value]
@@ -158,6 +160,22 @@ const handleCheckout = async ({ note }) => {
     cartError.value = err.message || 'Đặt hàng thất bại.'
   } finally {
     checkoutLoading.value = false
+  }
+}
+
+const handleOrderPaid = async ({ orderId, paymentInfo, alreadyPaidInDb, updatedOrder }) => {
+  cartError.value = ''
+  try {
+    const updated =
+      alreadyPaidInDb && updatedOrder
+        ? updatedOrder
+        : await markOrderPaid(orderId, paymentInfo)
+    orders.value = orders.value.map((order) => (order.id === updated.id ? updated : order))
+    if (lastOrder.value?.id === updated.id) {
+      lastOrder.value = updated
+    }
+  } catch (err) {
+    cartError.value = err.message || 'Không thể cập nhật trạng thái thanh toán.'
   }
 }
 </script>
@@ -271,6 +289,7 @@ const handleCheckout = async ({ note }) => {
       @clear-cart="clearCart"
       @apply-promo="appliedPromo = $event"
       @checkout="handleCheckout"
+      @order-paid="handleOrderPaid"
     />
   </section>
 </template>

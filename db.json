@@ -235,9 +235,159 @@
         "Màn OLED"
       ],
       "description": "Sạc nhanh được cho cả laptop lẫn điện thoại cùng lúc, có màn hình hiển thị công suất trực tiếp."
+    },
+    {
+      "id": "SP011",
+      "name": "Dây quấn cáp sạc Silicone (Test 2K)",
+      "category": "accessory",
+      "brand": "Baseus",
+      "price": 2000,
+      "originalPrice": 5000,
+      "discountPercent": 60,
+      "rating": 5,
+      "reviewCount": 12,
+      "stock": 99,
+      "badge": "Test QR",
+      "imageUrl": "https://placehold.co/400x300/1e293b/38bdf8?text=Test+QR+2K",
+      "specs": [
+        "Silicone dẻo",
+        "Gọn dây sạc",
+        "Test thanh toán 2K"
+      ],
+      "description": "Phụ kiện nhỏ gọn giá 2.000₫ dùng để test thanh toán QR SePay."
+    },
+    {
+      "id": "SP012",
+      "name": "Miếng dán che webcam Laptop (Test 2K)",
+      "category": "accessory",
+      "brand": "Ugreen",
+      "price": 2000,
+      "originalPrice": 5000,
+      "discountPercent": 60,
+      "rating": 4.9,
+      "reviewCount": 8,
+      "stock": 99,
+      "badge": "Test QR",
+      "imageUrl": "https://placehold.co/400x300/0f172a/22c55e?text=Webcam+Cover+2K",
+      "specs": [
+        "Siêu mỏng 0.7mm",
+        "Bảo vệ riêng tư",
+        "Test thanh toán 2K"
+      ],
+      "description": "Miếng dán trượt che webcam cho laptop/tablet, giá 2.000₫ dùng để test đơn hàng."
     }
   ],
-  "carts": [],
+  "carts": [
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP008",
+          "quantity": 1
+        }
+      ],
+      "id": "cbZ6zOjqifM"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [],
+      "id": "bJ45f8DOCcs"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP001",
+          "quantity": 1
+        }
+      ],
+      "id": "8ibWfmepTXw"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "DIYTsJNwm_4"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [],
+      "id": "h3Facfw-Yus"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "BzzOgZ8R1RU"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [],
+      "id": "t25bF4hvHng"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP002",
+          "quantity": 1
+        }
+      ],
+      "id": "htq-1BsWmG0"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP002",
+          "quantity": 1
+        },
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "uHuhiiATI3Y"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "2N9XbEPwNio"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [],
+      "id": "Y0z4hDq9Hpg"
+    },
+    {
+      "userId": "1796116040461",
+      "items": [
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "rOwrkWgyf8k"
+    },
+    {
+      "userId": "1796116040461",
+      "items": [],
+      "id": "NKI7IiI0nh8"
+    }
+  ],
   "orders": [
     {
       "userId": "1796053268240",
@@ -254,7 +404,124 @@
       "total": 4380000,
       "createdAt": "2026-12-01T07:48:30.569Z",
       "id": "ZRXTcahdNXA"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP008",
+          "name": "Bàn phím cơ Keychron K2 Pro QMK/VIA",
+          "price": 2190000,
+          "quantity": 1,
+          "lineTotal": 2190000
+        }
+      ],
+      "subtotal": 2190000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 2190000,
+      "promoCode": "",
+      "note": "",
+      "createdAt": "2026-12-01T08:29:26.135Z",
+      "id": "tmcb9bSZTew"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "name": "Miếng dán che webcam Laptop (Test 2K)",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 2000,
+      "promoCode": "FREESHIP",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH4GEZ6Z",
+      "paymentStatus": "pending",
+      "status": "Chờ thanh toán QR",
+      "createdAt": "2026-12-01T08:47:44.555Z",
+      "id": "7NPAAbu-kBs"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "name": "Miếng dán che webcam Laptop (Test 2K)",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 2000,
+      "promoCode": "FREESHIP",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH4GNAXM",
+      "paymentStatus": "pending",
+      "status": "Chờ thanh toán QR",
+      "createdAt": "2026-12-01T08:54:13.018Z",
+      "id": "16aecZxHiT8"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "name": "Miếng dán che webcam Laptop (Test 2K)",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 2000,
+      "promoCode": "FREESHIP",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH4GZ349",
+      "paymentStatus": "pending",
+      "status": "Chờ thanh toán QR",
+      "createdAt": "2026-12-01T09:03:22.761Z",
+      "id": "QU47nBRMGrs"
+    },
+    {
+      "userId": "1796116040461",
+      "items": [
+        {
+          "productId": "SP012",
+          "name": "Miếng dán che webcam Laptop (Test 2K)",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 2000,
+      "promoCode": "FREESHIP",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH4H4LJ9",
+      "paymentStatus": "pending",
+      "status": "Chờ thanh toán QR",
+      "createdAt": "2026-12-01T09:07:39.909Z",
+      "id": "XsZlFw5pHX8"
     }
   ],
+  "payments": [],
   "$schema": "./node_modules/json-server/schema.json"
 }

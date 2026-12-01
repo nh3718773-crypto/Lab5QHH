@@ -1,4 +1,26 @@
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '')
+const LOCAL_CART_PREFIX = 'lab5_cart_'
+
+function readLocalCart(userId) {
+  if (!userId) return null
+  try {
+    const raw = localStorage.getItem(`${LOCAL_CART_PREFIX}${userId}`)
+    if (raw === null) return null
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function writeLocalCart(userId, items) {
+  if (!userId) return
+  try {
+    localStorage.setItem(`${LOCAL_CART_PREFIX}${userId}`, JSON.stringify(items || []))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export const SHIPPING_FEE = 30000
 export const FREE_SHIPPING_THRESHOLD = 1000000
@@ -100,29 +122,43 @@ export async function fetchProducts() {
 }
 
 export async function fetchCart(userId) {
+  const localItems = readLocalCart(userId)
+  if (localItems !== null) {
+    return localItems
+  }
+
   const data = await requestJson(`${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`)
-  return Array.isArray(data) ? data[0]?.items || [] : data.items || []
+  const dbItems = Array.isArray(data) ? data[0]?.items || [] : data.items || []
+  writeLocalCart(userId, dbItems)
+  return dbItems
 }
 
 export async function saveCart(userId, items) {
-  const existingList = await requestJson(
-    `${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`,
-  )
-  const existing = Array.isArray(existingList) ? existingList[0] : null
+  const normalizedItems = Array.isArray(items) ? items : []
+  writeLocalCart(userId, normalizedItems)
 
-  if (existing?.id) {
-    const updated = await requestJson(`${API_BASE_URL}/carts/${encodeURIComponent(existing.id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ items }),
+  try {
+    const existingList = await requestJson(
+      `${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`,
+    )
+    const existing = Array.isArray(existingList) ? existingList[0] : null
+
+    if (existing?.id) {
+      const updated = await requestJson(`${API_BASE_URL}/carts/${encodeURIComponent(existing.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ items: normalizedItems }),
+      })
+      return updated.items || normalizedItems
+    }
+
+    const created = await requestJson(`${API_BASE_URL}/carts`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, items: normalizedItems }),
     })
-    return updated.items || []
+    return created.items || normalizedItems
+  } catch {
+    return normalizedItems
   }
-
-  const created = await requestJson(`${API_BASE_URL}/carts`, {
-    method: 'POST',
-    body: JSON.stringify({ userId, items }),
-  })
-  return created.items || []
 }
 
 export async function fetchOrders(userId) {
@@ -131,9 +167,13 @@ export async function fetchOrders(userId) {
   return list.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
 }
 
-export async function placeOrder({ userId, items, promoCode, note }) {
+export async function placeOrder({ userId, items, promoCode, note, paymentMethod = 'cod' }) {
   const products = await fetchProducts()
   const summary = computeCartSummary(items, products, promoCode)
+  const isQr = paymentMethod === 'sepay_qr'
+  const tempSuffix = Date.now().toString(36).toUpperCase().slice(-6)
+  const paymentCode = isQr ? `DH${tempSuffix}` : ''
+
   const order = await requestJson(`${API_BASE_URL}/orders`, {
     method: 'POST',
     body: JSON.stringify({
@@ -151,9 +191,57 @@ export async function placeOrder({ userId, items, promoCode, note }) {
       total: summary.total,
       promoCode: summary.promoCode,
       note: String(note || '').trim(),
+      paymentMethod,
+      paymentCode,
+      paymentStatus: isQr ? 'pending' : 'unpaid',
+      status: isQr ? 'Chờ thanh toán QR' : 'Chờ xác nhận',
       createdAt: new Date().toISOString(),
     }),
   })
   await saveCart(userId, [])
   return order
+}
+
+export async function getOrderById(orderId) {
+  return requestJson(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`)
+}
+
+export async function markOrderPaid(orderId, paymentInfo = {}) {
+  const paidAt = new Date().toISOString()
+  const updatedOrder = await requestJson(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      status: 'Đã thanh toán',
+      paymentStatus: 'paid',
+      paidAt,
+      ...paymentInfo,
+    }),
+  })
+
+  try {
+    const existingPayments = await requestJson(
+      `${API_BASE_URL}/payments?orderId=${encodeURIComponent(orderId)}`,
+    )
+    if (!Array.isArray(existingPayments) || existingPayments.length === 0) {
+      await requestJson(`${API_BASE_URL}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          orderId: updatedOrder.id,
+          userId: updatedOrder.userId,
+          paymentCode: updatedOrder.paymentCode || '',
+          amount: updatedOrder.total,
+          gateway: paymentInfo.gateway || 'SePay',
+          method: paymentInfo.demoConfirmed ? 'demo_manual' : 'sepay_api',
+          status: 'paid',
+          transactionId: paymentInfo.sepayTransactionId || '',
+          referenceNumber: paymentInfo.sepayReference || '',
+          paidAt,
+        }),
+      })
+    }
+  } catch {
+    // Do not block order update if payment log fails
+  }
+
+  return updatedOrder
 }
