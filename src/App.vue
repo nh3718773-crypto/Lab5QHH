@@ -1183,18 +1183,38 @@ const logout = () => {
 .home-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  gap: 11px;
   color: #111827;
 }
 
-.home-brand-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 0;
-  background: #2563eb;
+.home-brand-logo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.home-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.home-brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #111827;
+}
+
+.home-brand-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #2563eb;
+  margin-top: 2px;
 }
 
 .home-user-bar {
