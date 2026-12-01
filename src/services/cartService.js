@@ -314,8 +314,10 @@ export async function fetchCart(userId) {
   }
 
   try {
-    const data = await requestJson(`${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`)
-    const dbItems = Array.isArray(data) ? data[0]?.items || [] : data.items || []
+    const data = await requestJson(`${API_BASE_URL}/carts`)
+    const list = Array.isArray(data) ? data : []
+    const matched = list.find((c) => String(c.userId) === String(userId))
+    const dbItems = matched?.items || []
     writeLocalCart(userId, dbItems)
     return dbItems
   } catch (err) {
@@ -329,10 +331,9 @@ export async function saveCart(userId, items) {
   writeLocalCart(userId, normalizedItems)
 
   try {
-    const existingList = await requestJson(
-      `${API_BASE_URL}/carts?userId=${encodeURIComponent(userId)}`,
-    )
-    const existing = Array.isArray(existingList) ? existingList[0] : null
+    const data = await requestJson(`${API_BASE_URL}/carts`)
+    const list = Array.isArray(data) ? data : []
+    const existing = list.find((c) => String(c.userId) === String(userId)) || null
 
     if (existing?.id) {
       const updated = await requestJson(`${API_BASE_URL}/carts/${encodeURIComponent(existing.id)}`, {
@@ -344,7 +345,7 @@ export async function saveCart(userId, items) {
 
     const created = await requestJson(`${API_BASE_URL}/carts`, {
       method: 'POST',
-      body: JSON.stringify({ userId, items: normalizedItems }),
+      body: JSON.stringify({ userId: String(userId), items: normalizedItems }),
     })
     return created.items || normalizedItems
   } catch {
@@ -354,9 +355,12 @@ export async function saveCart(userId, items) {
 
 export async function fetchOrders(userId) {
   try {
-    const data = await requestJson(`${API_BASE_URL}/orders?userId=${encodeURIComponent(userId)}`)
+    const data = await requestJson(`${API_BASE_URL}/orders`)
     const list = Array.isArray(data) ? data : data.orders || []
-    return list.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+    return list
+      .filter((order) => String(order.userId) === String(userId))
+      .slice()
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
   } catch (err) {
     if (!(err instanceof BackendUnavailableError)) throw err
     const ordersByUser = readLocalJson(LOCAL_ORDERS_KEY, {})

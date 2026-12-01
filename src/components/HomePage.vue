@@ -34,7 +34,8 @@ const products = ref([])
 const cartItems = ref([])
 const orders = ref([])
 const catalogLoading = ref(true)
-const isCartOpen = ref(false)
+const CART_OPEN_STORAGE_KEY = 'lab5_cart_drawer_open'
+const isCartOpen = ref(sessionStorage.getItem(CART_OPEN_STORAGE_KEY) === '1')
 const appliedPromo = ref('')
 const checkoutLoading = ref(false)
 const cartError = ref('')
@@ -60,6 +61,19 @@ const providerInfo = computed(() => {
   return { label: 'Email & Mật khẩu', badgeClass: 'is-local' }
 })
 
+const pendingQrOrder = computed(() =>
+  orders.value.find((o) => o.paymentMethod === 'sepay_qr' && o.paymentStatus === 'pending') || null,
+)
+
+const openCartDrawer = () => {
+  if (lastOrder.value?.paymentStatus === 'paid' || lastOrder.value?.paymentMethod === 'cod') {
+    lastOrder.value = pendingQrOrder.value
+  } else if (!lastOrder.value && pendingQrOrder.value) {
+    lastOrder.value = pendingQrOrder.value
+  }
+  isCartOpen.value = true
+}
+
 const cartSummary = computed(() =>
   computeCartSummary(cartItems.value, products.value, appliedPromo.value),
 )
@@ -76,6 +90,11 @@ const loadShopData = async () => {
     products.value = productList
     cartItems.value = savedCart
     orders.value = savedOrders
+    if (!lastOrder.value) {
+      lastOrder.value =
+        savedOrders.find((o) => o.paymentMethod === 'sepay_qr' && o.paymentStatus === 'pending') ||
+        null
+    }
   } catch (err) {
     cartError.value = err.message || 'Không thể tải dữ liệu cửa hàng.'
   } finally {
@@ -84,6 +103,18 @@ const loadShopData = async () => {
 }
 
 onMounted(loadShopData)
+watch(isCartOpen, (open) => {
+  try {
+    if (open) {
+      sessionStorage.setItem(CART_OPEN_STORAGE_KEY, '1')
+    } else {
+      sessionStorage.removeItem(CART_OPEN_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage errors
+  }
+})
+
 watch(
   () => props.user?.id,
   (nextId, prevId) => {
@@ -257,10 +288,7 @@ const handleDeleteProduct = async (product) => {
           <button
             type="button"
             class="cart-trigger-btn"
-            @click="
-              isCartOpen = true;
-              lastOrder = null
-            "
+            @click="openCartDrawer"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
               <path d="M6 6h15l-1.5 9h-12z" />
@@ -318,6 +346,16 @@ const handleDeleteProduct = async (product) => {
           <strong class="stat-value">{{ orders.length }} đơn</strong>
           <p class="stat-desc">Theo dõi lịch sử mua hàng trong giỏ hàng.</p>
         </article>
+      </div>
+
+      <div v-if="pendingQrOrder" class="pending-qr-banner">
+        <span>
+          Bạn có đơn <strong>#{{ pendingQrOrder.id }}</strong> ({{ pendingQrOrder.paymentCode }}) đang chờ thanh toán QR:
+          <strong>{{ formatVnd(pendingQrOrder.total) }}</strong>
+        </span>
+        <button type="button" class="pending-qr-btn" @click="openCartDrawer">
+          Mở lại mã QR
+        </button>
       </div>
 
       <ProductCatalog
@@ -387,6 +425,29 @@ const handleDeleteProduct = async (product) => {
   border-color: #2563eb;
   transform: translateY(-1px);
   box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.45);
+}
+
+.pending-qr-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  font-size: 13.5px;
+}
+
+.pending-qr-btn {
+  padding: 7px 14px;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .cart-badge {

@@ -10,14 +10,18 @@ export default defineConfig({
         target: 'http://localhost:3002',
         changeOrigin: true,
       },
+      '/api/sepay-events': {
+        target: 'http://localhost:3002',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
       },
       '/sepay-api': {
-        target: 'https://my.sepay.vn',
+        target: 'https://userapi.sepay.vn',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/sepay-api/, '/userapi'),
+        rewrite: (path) => path.replace(/^\/sepay-api/, '/v2'),
       },
     },
   },

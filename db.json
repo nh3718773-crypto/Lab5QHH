@@ -386,6 +386,60 @@
       "userId": "1796116040461",
       "items": [],
       "id": "NKI7IiI0nh8"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP004",
+          "quantity": 1
+        }
+      ],
+      "id": "6DZpu_iQpEo"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP004",
+          "quantity": 1
+        },
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "G0DJQ5b5-PI"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "quantity": 1
+        }
+      ],
+      "id": "WF5AXB1ugX8"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [],
+      "id": "tzkiUP1AgBI"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP002",
+          "quantity": 1
+        }
+      ],
+      "id": "sRO9S27IGxY"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [],
+      "id": "lVZ2cAo1RsY"
     }
   ],
   "orders": [
@@ -492,10 +546,13 @@
       "note": "",
       "paymentMethod": "sepay_qr",
       "paymentCode": "DH4GZ349",
-      "paymentStatus": "pending",
-      "status": "Chờ thanh toán QR",
+      "paymentStatus": "paid",
+      "status": "Đã thanh toán",
       "createdAt": "2026-12-01T09:03:22.761Z",
-      "id": "QU47nBRMGrs"
+      "id": "QU47nBRMGrs",
+      "paidAt": "2026-12-01T14:12:13.061Z",
+      "sepayTransactionId": "2f9456ec-ed91-11f1-8895-0afffe87053b",
+      "sepayReference": "23056a09-0fb8-4ec0-bd85-2fb7f1d52066"
     },
     {
       "userId": "1796116040461",
@@ -540,8 +597,70 @@
       "note": "",
       "createdAt": "2026-12-01T08:32:58.974Z",
       "id": "jPx2tNYbr84"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP012",
+          "name": "Miếng dán che webcam Laptop (Test 2K)",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 2000,
+      "promoCode": "FREESHIP",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH4QOEAZ",
+      "paymentStatus": "pending",
+      "status": "Chờ thanh toán QR",
+      "createdAt": "2026-12-01T13:35:00.219Z",
+      "id": "XLkitwYq5nk"
+    },
+    {
+      "userId": "1796053268240",
+      "items": [
+        {
+          "productId": "SP002",
+          "name": "Laptop ASUS ROG Strix G16 RTX 4060",
+          "price": 34490000,
+          "quantity": 1,
+          "lineTotal": 34490000
+        }
+      ],
+      "subtotal": 34490000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 34490000,
+      "promoCode": "FREESHIP",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH4R0XBZ",
+      "paymentStatus": "pending",
+      "status": "Chờ thanh toán QR",
+      "createdAt": "2026-12-01T13:44:44.740Z",
+      "id": "VAk3Saet-SI"
     }
   ],
-  "payments": [],
+  "payments": [
+    {
+      "orderId": "QU47nBRMGrs",
+      "userId": "1796053268240",
+      "paymentCode": "DH4GZ349",
+      "amount": 2000,
+      "gateway": "SePay",
+      "method": "sepay_api",
+      "status": "paid",
+      "transactionId": "2f9456ec-ed91-11f1-8895-0afffe87053b",
+      "referenceNumber": "23056a09-0fb8-4ec0-bd85-2fb7f1d52066",
+      "paidAt": "2026-12-01T14:12:13.061Z",
+      "id": "XZeHNyLDDwQ"
+    }
+  ],
   "$schema": "./node_modules/json-server/schema.json"
 }

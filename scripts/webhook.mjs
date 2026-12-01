@@ -28,6 +28,19 @@ const WEBHOOK_PORT = Number(envVars.SEPAY_WEBHOOK_PORT) || 3002
 const JSON_SERVER_URL = (envVars.JSON_SERVER_URL || 'http://localhost:3000').replace(/\/+$/, '')
 const WEBHOOK_API_KEY = (envVars.SEPAY_WEBHOOK_API_KEY || envVars.VITE_SEPAY_WEBHOOK_API_KEY || '').trim()
 
+const sseClients = new Set()
+
+function broadcastOrderPaid(order) {
+  const payload = `event: order-paid\ndata: ${JSON.stringify(order)}\n\n`
+  for (const clientRes of sseClients) {
+    try {
+      clientRes.write(payload)
+    } catch {
+      sseClients.delete(clientRes)
+    }
+  }
+}
+
 function sendJson(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -149,6 +162,7 @@ async function handleSepayWebhook(req, res) {
   })
 
   console.log(`[SePay Webhook] Đã xác nhận đơn #${matchedOrder.id} (${matchedOrder.paymentCode}) - ${transferAmount}đ`)
+  broadcastOrderPaid(updatedOrder)
   sendJson(res, 200, { success: true, matched: true, order: updatedOrder })
 }
 
@@ -162,6 +176,21 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/health') {
     sendJson(res, 200, { ok: true, jsonServer: JSON_SERVER_URL })
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/sepay-events') {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+    })
+    res.write(': connected\n\n')
+    sseClients.add(res)
+    req.on('close', () => {
+      sseClients.delete(res)
+    })
     return
   }
 

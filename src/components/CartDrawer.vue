@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { formatVnd, getOrderById, PROMO_CODES } from '../services/cartService'
 import {
   buildPaymentCode,
@@ -61,6 +61,41 @@ const paymentCheckMessage = ref('')
 const paymentCheckError = ref('')
 const copiedCode = ref(false)
 const selectedQrOrderId = ref('')
+let sseSource = null
+
+const closeSse = () => {
+  if (sseSource) {
+    sseSource.close()
+    sseSource = null
+  }
+}
+
+const openSseIfNeeded = () => {
+  closeSse()
+  const order = activeQrOrder.value
+  if (!props.open || !order || order.paymentStatus === 'paid' || typeof EventSource === 'undefined') {
+    return
+  }
+
+  sseSource = new EventSource('/api/sepay-events')
+  sseSource.addEventListener('order-paid', (event) => {
+    try {
+      const updated = JSON.parse(event.data)
+      if (updated?.id && updated.id === activeQrOrder.value?.id) {
+        paymentCheckError.value = ''
+        paymentCheckMessage.value = 'Webhook SePay đã xác nhận thanh toán thành công!'
+        emit('order-paid', {
+          orderId: updated.id,
+          alreadyPaidInDb: true,
+          updatedOrder: updated,
+        })
+        closeSse()
+      }
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  })
+}
 
 const promoHints = computed(() => Object.keys(PROMO_CODES))
 
@@ -181,9 +216,22 @@ watch(
       paymentCheckError.value = ''
     } else {
       selectedQrOrderId.value = ''
+      closeSse()
     }
   },
 )
+
+watch(
+  () => [props.open, activeQrOrder.value?.id, activeQrOrder.value?.paymentStatus],
+  () => {
+    openSseIfNeeded()
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  closeSse()
+})
 
 const submitPromo = () => {
   const code = promoInput.value.trim().toUpperCase()

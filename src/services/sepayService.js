@@ -49,13 +49,12 @@ export async function checkSepayTransaction({ amount, paymentCode }) {
   }
 
   const query = new URLSearchParams({
-    account_number: accountNumber,
     limit: '20',
   })
 
   let response
   try {
-    response = await fetch(`${SEPAY_API_BASE}/transactions/list?${query.toString()}`, {
+    response = await fetch(`${SEPAY_API_BASE}/transactions?${query.toString()}`, {
       headers: {
         Authorization: `Bearer ${apiToken}`,
         'Content-Type': 'application/json',
@@ -70,7 +69,11 @@ export async function checkSepayTransaction({ amount, paymentCode }) {
     throw new Error(data?.message || `SePay API trả về lỗi (${response.status}).`)
   }
 
-  const transactions = Array.isArray(data?.transactions) ? data.transactions : []
+  const transactions = Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data?.transactions)
+      ? data.transactions
+      : []
   const expectedCode = String(paymentCode || '').trim().toUpperCase()
   const expectedAmount = Math.round(Number(amount) || 0)
 

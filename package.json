@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "json-server db.json --port 3000",
-    "webhook": "node scripts/webhook.mjs"
+    "webhook": "node scripts/webhook.mjs",
+    "start:all": "node scripts/start-all.mjs"
   },
   "dependencies": {
     "json-server": "^1.0.0-beta.15",
