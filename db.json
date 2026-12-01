@@ -237,7 +237,33 @@
       "description": "Sạc nhanh được cho cả laptop lẫn điện thoại cùng lúc, có màn hình hiển thị công suất trực tiếp."
     }
   ],
-  "carts": [],
+  "carts": [
+    {
+      "userId": "1796110851975",
+      "items": [
+        {
+          "productId": "SP001",
+          "quantity": 1
+        }
+      ],
+      "id": "8zBuAasX3iQ"
+    },
+    {
+      "userId": "1796110851975",
+      "items": [],
+      "id": "nuHitxmiEbo"
+    },
+    {
+      "userId": "1796110851975",
+      "items": [
+        {
+          "productId": "SP001",
+          "quantity": 1
+        }
+      ],
+      "id": "6nrhJffR0u8"
+    }
+  ],
   "orders": [
     {
       "userId": "1796053268240",
@@ -254,6 +280,26 @@
       "total": 4380000,
       "createdAt": "2026-12-01T07:48:30.569Z",
       "id": "ZRXTcahdNXA"
+    },
+    {
+      "userId": "1796110851975",
+      "items": [
+        {
+          "productId": "SP001",
+          "name": "MacBook Air M3 13 inch 16GB/256GB",
+          "price": 26990000,
+          "quantity": 1,
+          "lineTotal": 26990000
+        }
+      ],
+      "subtotal": 26990000,
+      "discount": 0,
+      "shippingFee": 0,
+      "total": 26990000,
+      "promoCode": "",
+      "note": "",
+      "createdAt": "2026-12-01T08:32:58.974Z",
+      "id": "jPx2tNYbr84"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
