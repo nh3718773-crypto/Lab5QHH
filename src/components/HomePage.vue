@@ -171,17 +171,11 @@ const handleCheckout = async ({ note }) => {
     <div class="home-navbar-wrap">
       <header class="home-navbar">
         <div class="home-brand">
-          <svg
+          <img
+            src="/favicon.svg"
+            alt="Technologia logo"
             class="home-brand-logo"
-            viewBox="0 0 36 36"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <rect width="36" height="36" rx="8" fill="#111827" />
-            <path d="M9 11H27V15H20V26H16V15H9V11Z" fill="#FFFFFF" />
-            <rect x="23" y="21" width="5" height="5" rx="1" fill="#2563EB" />
-          </svg>
+          />
           <span class="home-brand-text">
             <span class="home-brand-name">Technologia</span>
             <span class="home-brand-tag">Tech Store</span>
