@@ -62,7 +62,7 @@ const handleSocialLogin = async (provider) => {
     const profile =
       provider === 'facebook' ? await signInWithFacebook() : await signInWithGoogle()
 
-    const user = loginWithSocial({
+    const user = await loginWithSocial({
       ...profile,
       remember: true,
     })
@@ -92,10 +92,7 @@ const logout = () => {
 </script>
 
 <template>
-  <main class="auth-page">
-    <div class="bg-orb orb-1" aria-hidden="true"></div>
-    <div class="bg-orb orb-2" aria-hidden="true"></div>
-
+  <main class="auth-page" :class="{ 'is-storefront': currentUser }">
     <Transition name="form-swap" mode="out-in">
       <HomePage
         v-if="currentUser"
@@ -188,43 +185,14 @@ const logout = () => {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  overflow: hidden;
-  background: radial-gradient(circle at top left, #1e1b4b 0%, #0f172a 55%, #090d16 100%);
+  background: #f4f5f7;
 }
 
-.bg-orb {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(80px);
-  opacity: 0.45;
-  pointer-events: none;
-  animation: orb-float 12s ease-in-out infinite alternate;
-}
-
-.orb-1 {
-  width: 360px;
-  height: 360px;
-  top: -80px;
-  left: -60px;
-  background: radial-gradient(circle, #6366f1, #4f46e5);
-}
-
-.orb-2 {
-  width: 320px;
-  height: 320px;
-  right: -60px;
-  bottom: -80px;
-  background: radial-gradient(circle, #a855f7, #ec4899);
-  animation-delay: -6s;
-}
-
-@keyframes orb-float {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(24px, -20px, 0) scale(1.08);
-  }
+.auth-page.is-storefront {
+  padding: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  background: #f4f5f7;
 }
 
 .auth-card {
@@ -232,22 +200,19 @@ const logout = () => {
   z-index: 1;
   width: 100%;
   max-width: 430px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
+  background: #ffffff;
   padding: 28px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow:
-    0 24px 48px -12px rgba(2, 6, 23, 0.45),
-    0 0 0 1px rgba(99, 102, 241, 0.1);
+  border-radius: 0;
+  border: 1px solid #d1d5db;
+  box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.12);
   display: flex;
   flex-direction: column;
   gap: 18px;
   overflow: hidden;
   transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s ease;
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
 }
 
 .auth-card::before {
@@ -257,9 +222,8 @@ const logout = () => {
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    340px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(99, 102, 241, 0.14),
-    rgba(168, 85, 247, 0.06) 40%,
+    320px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(37, 99, 235, 0.06),
     transparent 70%
   );
   transition: opacity 0.3s ease;
@@ -270,11 +234,9 @@ const logout = () => {
 }
 
 .auth-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(165, 180, 252, 0.9);
-  box-shadow:
-    0 32px 64px -14px rgba(2, 6, 23, 0.55),
-    0 0 36px -8px rgba(99, 102, 241, 0.35);
+  transform: translateY(-3px);
+  border-color: #111827;
+  box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.16);
 }
 
 .auth-card > * {
@@ -286,10 +248,10 @@ const logout = () => {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #f1f5f9;
+  background: #f3f4f6;
   padding: 4px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border-radius: 0;
+  border: 1px solid #e5e7eb;
 }
 
 .tab-indicator {
@@ -298,9 +260,10 @@ const logout = () => {
   left: 4px;
   width: calc(50% - 4px);
   height: calc(100% - 8px);
-  border-radius: 9px;
+  border-radius: 0;
   background: #ffffff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+  border: 1px solid #d1d5db;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -313,22 +276,21 @@ const logout = () => {
   z-index: 1;
   padding: 10px 12px;
   border: none;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
-  color: #64748b;
+  color: #6b7280;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.2s ease, transform 0.18s ease;
+  transition: color 0.2s ease;
 }
 
 .tab-btn:hover:not(.active) {
-  color: #1e293b;
-  transform: translateY(-1px);
+  color: #111827;
 }
 
 .tab-btn.active {
-  color: #4f46e5;
+  color: #2563eb;
 }
 
 .auth-form {
@@ -361,9 +323,9 @@ const logout = () => {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 0;
 }
 
 .step-item {
@@ -377,14 +339,14 @@ const logout = () => {
 .step-dot {
   width: 26px;
   height: 26px;
-  border-radius: 999px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 12.5px;
   font-weight: 700;
-  background: #e2e8f0;
-  color: #64748b;
+  background: #e5e7eb;
+  color: #6b7280;
   transition: all 0.25s ease;
 }
 
@@ -396,27 +358,27 @@ const logout = () => {
 .step-label {
   font-size: 11.5px;
   font-weight: 600;
-  color: #64748b;
+  color: #6b7280;
   transition: color 0.25s ease;
 }
 
 .step-item.active .step-dot {
-  background: #4f46e5;
+  background: #2563eb;
   color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
 }
 
 .step-item.active .step-label {
-  color: #4f46e5;
+  color: #2563eb;
 }
 
 .step-item.completed .step-dot {
-  background: #10b981;
+  background: #16a34a;
   color: #ffffff;
 }
 
 .step-item.completed .step-label {
-  color: #059669;
+  color: #15803d;
 }
 
 .otp-demo-box {
@@ -425,11 +387,11 @@ const logout = () => {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 11px;
-  background: #eef2ff;
-  border: 1px dashed #818cf8;
+  border-radius: 0;
+  background: #eff6ff;
+  border: 1px dashed #60a5fa;
   font-size: 13px;
-  color: #312e81;
+  color: #1e3a8a;
 }
 
 .otp-demo-text {
@@ -445,15 +407,15 @@ const logout = () => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #4f46e5;
+  color: #2563eb;
 }
 
 .otp-fill-btn {
   padding: 6px 10px;
-  border: 1px solid #a5b4fc;
+  border: 1px solid #93c5fd;
   background: #ffffff;
-  color: #4f46e5;
-  border-radius: 8px;
+  color: #2563eb;
+  border-radius: 0;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -462,11 +424,9 @@ const logout = () => {
 }
 
 .otp-fill-btn:hover {
-  background: #4f46e5;
+  background: #2563eb;
   color: #ffffff;
-  border-color: #4f46e5;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px -2px rgba(79, 70, 229, 0.35);
+  border-color: #2563eb;
 }
 
 .otp-grid {
@@ -481,30 +441,26 @@ const logout = () => {
   text-align: center;
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 11px;
+  color: #111827;
+  background: #f9fafb;
+  border: 1px solid #d1d5db;
+  border-radius: 0;
   transition:
     border-color 0.2s ease,
     background-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.18s ease;
+    box-shadow 0.2s ease;
 }
 
 .otp-box:hover {
-  border-color: #a5b4fc;
+  border-color: #2563eb;
   background: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.16);
 }
 
 .otp-box:focus {
   outline: none;
-  border-color: #4f46e5;
+  border-color: #2563eb;
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16);
-  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .otp-actions {
@@ -536,7 +492,7 @@ const logout = () => {
 
 .field:hover label,
 .field:focus-within label {
-  color: #4f46e5;
+  color: #2563eb;
 }
 
 .input-wrap {
@@ -550,24 +506,23 @@ const logout = () => {
   left: 12px;
   width: 18px;
   height: 18px;
-  color: #94a3b8;
+  color: #9ca3af;
   pointer-events: none;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: color 0.2s ease;
 }
 
 .input-wrap input {
   width: 100%;
   padding: 11px 12px 11px 40px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 0;
   font-size: 14px;
-  color: #0f172a;
-  background: #f8fafc;
+  color: #111827;
+  background: #f9fafb;
   transition:
     border-color 0.2s ease,
     background-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    box-shadow 0.2s ease;
 }
 
 .input-wrap.has-action input {
@@ -575,31 +530,27 @@ const logout = () => {
 }
 
 .input-wrap input::placeholder {
-  color: #94a3b8;
+  color: #9ca3af;
 }
 
 .input-wrap:hover input {
-  border-color: #a5b4fc;
+  border-color: #2563eb;
   background: #ffffff;
-  box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.14);
 }
 
 .input-wrap:hover .input-icon {
-  color: #6366f1;
+  color: #2563eb;
 }
 
 .input-wrap input:focus {
   outline: none;
-  border-color: #4f46e5;
+  border-color: #2563eb;
   background: #ffffff;
-  box-shadow:
-    0 0 0 4px rgba(79, 70, 229, 0.14),
-    0 6px 16px -6px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .input-wrap:focus-within .input-icon {
-  color: #4f46e5;
-  transform: scale(1.08);
+  color: #2563eb;
 }
 
 .toggle-btn {
@@ -613,14 +564,13 @@ const logout = () => {
   padding: 0;
   border: 1px solid transparent;
   background: transparent;
-  color: #64748b;
-  border-radius: 8px;
+  color: #6b7280;
+  border-radius: 0;
   cursor: pointer;
   transition:
     background-color 0.2s ease,
     color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.15s ease;
+    border-color 0.2s ease;
 }
 
 .toggle-btn svg {
@@ -629,10 +579,9 @@ const logout = () => {
 }
 
 .toggle-btn:hover {
-  background: #eef2ff;
-  color: #4f46e5;
-  border-color: #c7d2fe;
-  transform: scale(1.05);
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #bfdbfe;
 }
 
 .toggle-btn:active {
@@ -652,23 +601,23 @@ const logout = () => {
   gap: 8px;
   padding: 4px 8px;
   margin-left: -8px;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 13.5px;
-  color: #475569;
+  color: #4b5563;
   cursor: pointer;
   user-select: none;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .checkbox-row:hover {
-  background: #eef2ff;
-  color: #312e81;
+  background: #eff6ff;
+  color: #1e40af;
 }
 
 .checkbox-row input[type='checkbox'] {
   width: 16px;
   height: 16px;
-  accent-color: #4f46e5;
+  accent-color: #2563eb;
   cursor: pointer;
 }
 
@@ -678,23 +627,21 @@ const logout = () => {
   margin-top: 4px;
   padding: 12px 18px;
   border: none;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #7c3aed 100%);
-  background-size: 180% 180%;
-  background-position: 0% 50%;
+  border-radius: 0;
+  background: #2563eb;
   color: #ffffff;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
   transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.22s ease,
-    background-position 0.4s ease;
+    background-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
 }
 
 .submit-btn::after {
@@ -707,19 +654,17 @@ const logout = () => {
   background: linear-gradient(
     110deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.38) 50%,
+    rgba(255, 255, 255, 0.32) 50%,
     transparent 100%
   );
   transform: skewX(-20deg);
-  transition: left 0.55s ease;
+  transition: left 0.5s ease;
 }
 
 .submit-btn:hover:not(:disabled) {
+  background: #1d4ed8;
   transform: translateY(-2px);
-  background-position: 100% 50%;
-  box-shadow:
-    0 14px 28px -6px rgba(79, 70, 229, 0.58),
-    0 0 20px -4px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.45);
 }
 
 .submit-btn:hover:not(:disabled)::after {
@@ -727,7 +672,7 @@ const logout = () => {
 }
 
 .submit-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
+  transform: translateY(0) scale(0.99);
 }
 
 .submit-btn:disabled {
@@ -749,14 +694,14 @@ const logout = () => {
   text-align: center;
   font-size: 13.5px;
   margin: 2px 0 0;
-  color: #64748b;
+  color: #6b7280;
 }
 
 .link-btn {
   position: relative;
   background: none;
   border: none;
-  color: #4f46e5;
+  color: #2563eb;
   font-weight: 600;
   cursor: pointer;
   padding: 2px 0;
@@ -778,7 +723,7 @@ const logout = () => {
 }
 
 .link-btn:hover {
-  color: #4338ca;
+  color: #1d4ed8;
 }
 
 .link-btn:hover::after {
@@ -788,7 +733,7 @@ const logout = () => {
 
 .alert {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   font-size: 13.5px;
   font-weight: 500;
   text-align: left;
@@ -815,9 +760,9 @@ const logout = () => {
 .avatar {
   width: 72px;
   height: 72px;
-  border-radius: 999px;
+  border-radius: 0;
   overflow: hidden;
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background: #2563eb;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -930,10 +875,10 @@ const logout = () => {
   justify-content: center;
   gap: 8px;
   padding: 10px 14px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 0;
   background: #ffffff;
-  color: #1e293b;
+  color: #111827;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -946,18 +891,18 @@ const logout = () => {
 
 .social-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.14);
 }
 
 .social-btn-facebook:hover:not(:disabled) {
-  border-color: #93c5fd;
+  border-color: #2563eb;
   background: #eff6ff;
   color: #1d4ed8;
 }
 
 .social-btn-google:hover:not(:disabled) {
-  border-color: #cbd5e1;
-  background: #f8fafc;
+  border-color: #111827;
+  background: #f9fafb;
 }
 
 .social-btn:active:not(:disabled) {
@@ -977,23 +922,28 @@ const logout = () => {
 
 .provider-badge {
   display: inline-block;
-  margin-top: 8px;
+  margin-top: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: #eef2ff;
-  color: #4f46e5;
+  border-radius: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
 }
 
 .provider-badge.is-facebook {
   background: #eff6ff;
   color: #1877f2;
+  border-color: #bfdbfe;
 }
 
 .provider-badge.is-google {
   background: #fef2f2;
   color: #dc2626;
+  border-color: #fecaca;
 }
 
 .social-modal-backdrop {
@@ -1004,8 +954,8 @@ const logout = () => {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(6px);
+  background: rgba(17, 24, 39, 0.48);
+  backdrop-filter: blur(4px);
 }
 
 .social-modal {
@@ -1013,9 +963,10 @@ const logout = () => {
   width: 100%;
   max-width: 400px;
   background: #ffffff;
-  border-radius: 18px;
+  border-radius: 0;
+  border: 1px solid #d1d5db;
   padding: 24px;
-  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.45);
+  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.25);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1027,18 +978,19 @@ const logout = () => {
   right: 14px;
   width: 30px;
   height: 30px;
-  border: none;
-  border-radius: 8px;
-  background: #f1f5f9;
-  color: #64748b;
+  border: 1px solid #e5e7eb;
+  border-radius: 0;
+  background: #f9fafb;
+  color: #6b7280;
   font-size: 14px;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .social-modal-close:hover:not(:disabled) {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
 }
 
 .social-modal-header {
@@ -1049,12 +1001,12 @@ const logout = () => {
   width: 48px;
   height: 48px;
   margin: 0 auto 10px;
-  border-radius: 14px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
 }
 
 .social-modal-logo svg {
@@ -1065,13 +1017,13 @@ const logout = () => {
 .social-modal-header h3 {
   margin: 0;
   font-size: 18px;
-  color: #0f172a;
+  color: #111827;
 }
 
 .social-modal-header p {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #64748b;
+  color: #6b7280;
 }
 
 .social-account-list {
@@ -1086,9 +1038,9 @@ const logout = () => {
   gap: 12px;
   width: 100%;
   padding: 10px 12px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f8fafc;
+  border: 1px solid #d1d5db;
+  border-radius: 0;
+  background: #f9fafb;
   text-align: left;
   cursor: pointer;
   transition:
@@ -1098,7 +1050,7 @@ const logout = () => {
 }
 
 .social-account-item:hover:not(:disabled) {
-  border-color: #a5b4fc;
+  border-color: #2563eb;
   background: #ffffff;
   transform: translateY(-1px);
 }
@@ -1111,7 +1063,7 @@ const logout = () => {
 .social-account-avatar {
   width: 38px;
   height: 38px;
-  border-radius: 999px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1126,7 +1078,7 @@ const logout = () => {
 }
 
 .social-account-avatar.is-google {
-  background: linear-gradient(135deg, #ea4335, #fbbc05);
+  background: #dc2626;
 }
 
 .social-account-meta {
@@ -1138,12 +1090,12 @@ const logout = () => {
 
 .social-account-meta strong {
   font-size: 14px;
-  color: #0f172a;
+  color: #111827;
 }
 
 .social-account-meta small {
   font-size: 12.5px;
-  color: #64748b;
+  color: #6b7280;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1152,11 +1104,11 @@ const logout = () => {
 .social-account-action {
   font-size: 12.5px;
   font-weight: 600;
-  color: #4f46e5;
+  color: #2563eb;
 }
 
 .social-custom-section {
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e5e7eb;
   padding-top: 12px;
   text-align: center;
 }
@@ -1182,55 +1134,82 @@ const logout = () => {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 920px;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  background: #f4f5f7;
+}
+
+.home-promo-bar {
+  background: #111827;
+  color: #ffffff;
+  text-align: center;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.home-navbar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .home-navbar {
+  max-width: 1180px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
   padding: 14px 20px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 18px 40px -12px rgba(2, 6, 23, 0.4);
+}
+
+.home-main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .home-brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #111827;
 }
 
 .home-brand-dot {
   width: 12px;
   height: 12px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #4f46e5, #a855f7);
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.6);
+  border-radius: 0;
+  background: #2563eb;
 }
 
 .home-user-bar {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .home-avatar-sm {
   width: 38px;
   height: 38px;
-  border-radius: 999px;
+  border-radius: 0;
   overflow: hidden;
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background: #111827;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1247,72 +1226,31 @@ const logout = () => {
 }
 
 .home-user-text strong {
-  font-size: 14px;
-  color: #0f172a;
+  font-size: 13.5px;
+  color: #111827;
 }
 
 .home-user-text small {
   font-size: 12px;
-  color: #64748b;
+  color: #6b7280;
 }
 
 .home-logout-btn {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #ef4444 0%, #f43f5e 100%);
-  color: #ffffff;
+  padding: 9px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 0;
+  background: #ffffff;
+  color: #dc2626;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.18s ease, box-shadow 0.2s ease;
+  transition: all 0.18s ease;
 }
 
 .home-logout-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px -6px rgba(239, 68, 68, 0.55);
-}
-
-.home-hero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 28px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.45);
-  text-align: left;
-}
-
-.home-hero-avatar {
-  width: 76px;
-  height: 76px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background: #dc2626;
+  border-color: #dc2626;
   color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30px;
-  font-weight: 700;
-  flex-shrink: 0;
-  box-shadow: 0 12px 26px -6px rgba(79, 70, 229, 0.5);
-}
-
-.home-hero-content h1 {
-  margin: 8px 0 6px;
-  font-size: 24px;
-  color: #0f172a;
-}
-
-.home-hero-content p {
-  margin: 0;
-  font-size: 14.5px;
-  color: #475569;
 }
 
 .home-grid {
@@ -1322,29 +1260,33 @@ const logout = () => {
 }
 
 .home-stat-card {
-  padding: 20px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 16px 32px -12px rgba(2, 6, 23, 0.35);
+  padding: 18px 20px;
+  border-radius: 0;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-stat-card:hover {
+  border-color: #2563eb;
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.14);
 }
 
 .stat-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7280;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 
 .stat-value {
   font-size: 18px;
-  color: #0f172a;
+  color: #111827;
 }
 
 .stat-value.stat-active {
@@ -1354,6 +1296,6 @@ const logout = () => {
 .stat-desc {
   margin: 0;
   font-size: 13px;
-  color: #64748b;
+  color: #6b7280;
 }
 </style>

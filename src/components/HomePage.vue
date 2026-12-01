@@ -1,5 +1,16 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import CartDrawer from './CartDrawer.vue'
+import ProductCatalog from './ProductCatalog.vue'
+import {
+  computeCartSummary,
+  fetchCart,
+  fetchOrders,
+  fetchProducts,
+  formatVnd,
+  placeOrder,
+  saveCart,
+} from '../services/cartService'
 
 const props = defineProps({
   user: {
@@ -13,6 +24,16 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['logout'])
+
+const products = ref([])
+const cartItems = ref([])
+const orders = ref([])
+const catalogLoading = ref(true)
+const isCartOpen = ref(false)
+const appliedPromo = ref('')
+const checkoutLoading = ref(false)
+const cartError = ref('')
+const lastOrder = ref(null)
 
 const userInitial = computed(() => {
   const name = props.user?.fullName?.trim()
@@ -29,80 +50,265 @@ const providerInfo = computed(() => {
   }
   return { label: 'Email & Mật khẩu', badgeClass: 'is-local' }
 })
+
+const cartSummary = computed(() =>
+  computeCartSummary(cartItems.value, products.value, appliedPromo.value),
+)
+
+const loadShopData = async () => {
+  catalogLoading.value = true
+  cartError.value = ''
+  try {
+    const [productList, savedCart, savedOrders] = await Promise.all([
+      fetchProducts(),
+      fetchCart(props.user.id),
+      fetchOrders(props.user.id),
+    ])
+    products.value = productList
+    cartItems.value = savedCart
+    orders.value = savedOrders
+  } catch (err) {
+    cartError.value = err.message || 'Không thể tải dữ liệu cửa hàng.'
+  } finally {
+    catalogLoading.value = false
+  }
+}
+
+onMounted(loadShopData)
+watch(
+  () => props.user?.id,
+  (nextId, prevId) => {
+    if (nextId && nextId !== prevId) {
+      loadShopData()
+    }
+  },
+)
+
+const persistCart = async (nextItems) => {
+  cartItems.value = nextItems
+  try {
+    const synced = await saveCart(props.user.id, nextItems)
+    cartItems.value = synced
+  } catch (err) {
+    cartError.value = err.message || 'Không thể đồng bộ giỏ hàng.'
+  }
+}
+
+const addToCart = async (product) => {
+  lastOrder.value = null
+  cartError.value = ''
+  const existing = cartItems.value.find((item) => item.productId === product.id)
+  const nextItems = existing
+    ? cartItems.value.map((item) =>
+        item.productId === product.id
+          ? { ...item, quantity: Math.min(product.stock, item.quantity + 1) }
+          : item,
+      )
+    : [...cartItems.value, { productId: product.id, quantity: 1 }]
+
+  await persistCart(nextItems)
+}
+
+const updateQuantity = async ({ productId, quantity }) => {
+  cartError.value = ''
+  if (quantity <= 0) {
+    await removeItem(productId)
+    return
+  }
+
+  const product = products.value.find((p) => p.id === productId)
+  const maxStock = product ? product.stock : quantity
+  const clamped = Math.min(maxStock, quantity)
+
+  const nextItems = cartItems.value.map((item) =>
+    item.productId === productId ? { ...item, quantity: clamped } : item,
+  )
+  await persistCart(nextItems)
+}
+
+const removeItem = async (productId) => {
+  cartError.value = ''
+  const nextItems = cartItems.value.filter((item) => item.productId !== productId)
+  await persistCart(nextItems)
+}
+
+const clearCart = async () => {
+  cartError.value = ''
+  appliedPromo.value = ''
+  await persistCart([])
+}
+
+const handleCheckout = async ({ note }) => {
+  if (cartSummary.value.detailedItems.length === 0) return
+  cartError.value = ''
+  checkoutLoading.value = true
+
+  try {
+    const order = await placeOrder({
+      userId: props.user.id,
+      items: cartItems.value,
+      promoCode: appliedPromo.value,
+      note,
+    })
+    lastOrder.value = order
+    orders.value = [order, ...orders.value]
+    cartItems.value = []
+    appliedPromo.value = ''
+  } catch (err) {
+    cartError.value = err.message || 'Đặt hàng thất bại.'
+  } finally {
+    checkoutLoading.value = false
+  }
+}
 </script>
 
 <template>
   <section class="home-shell">
-    <header class="home-navbar">
-      <div class="home-brand">
-        <span class="home-brand-dot" aria-hidden="true"></span>
-        <span>Trang chính</span>
-      </div>
-
-      <div class="home-user-bar">
-        <div class="home-avatar-sm">
-          <img
-            v-if="user.avatarUrl"
-            :src="user.avatarUrl"
-            :alt="user.fullName"
-            class="avatar-img"
-            referrerpolicy="no-referrer"
-          />
-          <span v-else>{{ userInitial }}</span>
-        </div>
-        <div class="home-user-text">
-          <strong>{{ user.fullName }}</strong>
-          <small>{{ user.email }}</small>
-        </div>
-        <button type="button" class="home-logout-btn" @click="emit('logout')">
-          Đăng xuất
-        </button>
-      </div>
-    </header>
-
-    <Transition name="alert-pop">
-      <div v-if="notice" class="alert alert-success">{{ notice }}</div>
-    </Transition>
-
-    <div class="home-hero">
-      <div class="home-hero-avatar">
-        <img
-          v-if="user.avatarUrl"
-          :src="user.avatarUrl"
-          :alt="user.fullName"
-          class="avatar-img"
-          referrerpolicy="no-referrer"
-        />
-        <span v-else>{{ userInitial }}</span>
-      </div>
-      <div class="home-hero-content">
-        <span class="provider-badge" :class="providerInfo.badgeClass">
-          Đăng nhập qua {{ providerInfo.label }}
-        </span>
-        <h1>Chào mừng, {{ user.fullName }}!</h1>
-        <p>Bạn đã đăng nhập thành công và được chuyển đến trang chính của hệ thống.</p>
-      </div>
+    <div class="home-promo-bar">
+      MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 1.000.000₫ • NHẬP MÃ GIAM10 ĐỂ GIẢM 10% • HỖ TRỢ ĐỔI TRẢ 7 NGÀY
     </div>
 
-    <div class="home-grid">
-      <article class="home-stat-card">
-        <span class="stat-label">Trạng thái tài khoản</span>
-        <strong class="stat-value stat-active">Đang hoạt động</strong>
-        <p class="stat-desc">Phiên đăng nhập đã được lưu an toàn trên trình duyệt.</p>
-      </article>
+    <div class="home-navbar-wrap">
+      <header class="home-navbar">
+        <div class="home-brand">
+          <span class="home-brand-dot" aria-hidden="true"></span>
+          <span>Technologia</span>
+        </div>
 
-      <article class="home-stat-card">
-        <span class="stat-label">Phương thức đăng nhập</span>
-        <strong class="stat-value">{{ providerInfo.label }}</strong>
-        <p class="stat-desc">Email liên kết: {{ user.email }}</p>
-      </article>
+        <div class="home-user-bar">
+          <button
+            type="button"
+            class="cart-trigger-btn"
+            @click="
+              isCartOpen = true;
+              lastOrder = null
+            "
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M6 6h15l-1.5 9h-12z" />
+              <path d="M6 6 5 3H2" />
+              <circle cx="9" cy="20" r="1.5" />
+              <circle cx="18" cy="20" r="1.5" />
+            </svg>
+            <span>GIỎ HÀNG</span>
+            <span v-if="cartSummary.totalQuantity > 0" class="cart-badge">
+              {{ cartSummary.totalQuantity }}
+            </span>
+          </button>
 
-      <article class="home-stat-card">
-        <span class="stat-label">Mã người dùng</span>
-        <strong class="stat-value">#{{ user.id }}</strong>
-        <p class="stat-desc">Tài khoản sẵn sàng sử dụng đầy đủ các tính năng.</p>
-      </article>
+          <div class="home-avatar-sm">
+            <img
+              v-if="user.avatarUrl"
+              :src="user.avatarUrl"
+              :alt="user.fullName"
+              class="avatar-img"
+              referrerpolicy="no-referrer"
+            />
+            <span v-else>{{ userInitial }}</span>
+          </div>
+          <div class="home-user-text">
+            <strong>{{ user.fullName }}</strong>
+            <small>{{ user.email }}</small>
+          </div>
+          <button type="button" class="home-logout-btn" @click="emit('logout')">
+            Đăng xuất
+          </button>
+        </div>
+      </header>
     </div>
+
+    <div class="home-main">
+      <Transition name="alert-pop">
+        <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+      </Transition>
+
+      <div class="home-grid">
+        <article class="home-stat-card">
+          <span class="stat-label">Trạng thái tài khoản</span>
+          <strong class="stat-value stat-active">Đang hoạt động</strong>
+          <p class="stat-desc">Phiên đăng nhập đã được lưu an toàn.</p>
+        </article>
+
+        <article class="home-stat-card">
+          <span class="stat-label">Giỏ hàng hiện tại</span>
+          <strong class="stat-value">{{ cartSummary.totalQuantity }} sản phẩm</strong>
+          <p class="stat-desc">Tạm tính: {{ formatVnd(cartSummary.subtotal) }}</p>
+        </article>
+
+        <article class="home-stat-card">
+          <span class="stat-label">Đơn hàng đã đặt</span>
+          <strong class="stat-value">{{ orders.length }} đơn</strong>
+          <p class="stat-desc">Theo dõi lịch sử mua hàng trong giỏ hàng.</p>
+        </article>
+      </div>
+
+      <ProductCatalog
+        :products="products"
+        :cart-items="cartItems"
+        :loading="catalogLoading"
+        @add-to-cart="addToCart"
+      />
+    </div>
+
+    <CartDrawer
+      :open="isCartOpen"
+      :summary="cartSummary"
+      :orders="orders"
+      :applied-promo="appliedPromo"
+      :checkout-loading="checkoutLoading"
+      :error-message="cartError"
+      :last-order="lastOrder"
+      @close="isCartOpen = false"
+      @update-qty="updateQuantity"
+      @remove-item="removeItem"
+      @clear-cart="clearCart"
+      @apply-promo="appliedPromo = $event"
+      @checkout="handleCheckout"
+    />
   </section>
 </template>
 
+<style scoped>
+.cart-trigger-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid #111827;
+  border-radius: 0;
+  background: #111827;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cart-trigger-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.cart-trigger-btn:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.45);
+}
+
+.cart-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 0;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>

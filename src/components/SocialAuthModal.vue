@@ -62,8 +62,7 @@ const authenticate = async (account) => {
   errorMessage.value = ''
   loading.value = true
   try {
-    await new Promise((r) => setTimeout(r, 250))
-    const user = loginWithSocial({
+    const user = await loginWithSocial({
       provider: props.provider,
       fullName: account.fullName,
       email: account.email,

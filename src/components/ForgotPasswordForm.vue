@@ -12,7 +12,7 @@ const emit = defineEmits(['switch-to-login', 'reset-success'])
 const step = ref(1) // 1: Nhập email -> 2: Nhập OTP -> 3: Nhập mật khẩu mới
 const loading = ref(false)
 const errorMessage = ref('')
-const demoOtp = ref('')
+const infoMessage = ref('')
 const resendCountdown = ref(0)
 let countdownTimer = null
 
@@ -58,6 +58,7 @@ const clearOtpBoxes = () => {
 
 const sendOtp = async () => {
   errorMessage.value = ''
+  infoMessage.value = ''
   if (!email.value.trim()) {
     errorMessage.value = 'Vui lòng nhập email đã đăng ký.'
     return
@@ -65,9 +66,9 @@ const sendOtp = async () => {
 
   loading.value = true
   try {
-    await new Promise((r) => setTimeout(r, 300))
-    const result = requestPasswordResetOtp(email.value)
-    demoOtp.value = result.otp
+    const result = await requestPasswordResetOtp(email.value)
+    infoMessage.value =
+      result.message || 'Đã gửi mã OTP tới Gmail của bạn. Vui lòng kiểm tra hộp thư (hoặc Spam).'
     clearOtpBoxes()
     step.value = 2
     startResendTimer()
@@ -76,14 +77,6 @@ const sendOtp = async () => {
   } finally {
     loading.value = false
   }
-}
-
-const fillDemoOtp = () => {
-  const chars = demoOtp.value.split('').slice(0, 6)
-  chars.forEach((char, idx) => {
-    otpDigits[idx] = char
-  })
-  errorMessage.value = ''
 }
 
 const handleOtpInput = (index, event) => {
@@ -141,8 +134,8 @@ const handleVerifyOtp = async () => {
 
   loading.value = true
   try {
-    await new Promise((r) => setTimeout(r, 250))
-    verifyResetOtp({ email: email.value, otp: otpCode.value })
+    await verifyResetOtp({ email: email.value, otp: otpCode.value })
+    infoMessage.value = ''
     step.value = 3
   } catch (err) {
     errorMessage.value = err.message || 'Xác thực OTP thất bại.'
@@ -166,8 +159,7 @@ const handleResetPassword = async () => {
 
   loading.value = true
   try {
-    await new Promise((r) => setTimeout(r, 250))
-    const result = resetPasswordWithOtp({
+    const result = await resetPasswordWithOtp({
       email: email.value,
       otp: otpCode.value,
       newPassword: newPassword.value,
@@ -182,6 +174,7 @@ const handleResetPassword = async () => {
 
 const changeEmail = () => {
   errorMessage.value = ''
+  infoMessage.value = ''
   step.value = 1
 }
 </script>
@@ -221,7 +214,7 @@ const changeEmail = () => {
     <form v-if="step === 1" class="auth-form" @submit.prevent="sendOtp">
       <div class="form-header">
         <h2>Quên mật khẩu</h2>
-        <p class="subtitle">Nhập email tài khoản để nhận mã xác thực OTP</p>
+        <p class="subtitle">Nhập email tài khoản để nhận mã OTP qua Gmail</p>
       </div>
 
       <div class="field">
@@ -243,7 +236,7 @@ const changeEmail = () => {
       </div>
 
       <button type="submit" class="submit-btn" :disabled="loading">
-        <span>{{ loading ? 'Đang gửi OTP...' : 'Gửi mã OTP' }}</span>
+        <span>{{ loading ? 'Đang gửi OTP qua email...' : 'Gửi mã OTP' }}</span>
         <svg v-if="!loading" class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M5 12h14" />
           <path d="m13 6 6 6-6 6" />
@@ -260,14 +253,11 @@ const changeEmail = () => {
         </p>
       </div>
 
-      <div v-if="demoOtp" class="otp-demo-box">
+      <div v-if="infoMessage" class="otp-demo-box">
         <div class="otp-demo-text">
-          <span class="otp-demo-badge">Email giả lập</span>
-          <span>Mã OTP của bạn: <strong>{{ demoOtp }}</strong></span>
+          <span class="otp-demo-badge">Đã gửi email</span>
+          <span>{{ infoMessage }}</span>
         </div>
-        <button type="button" class="otp-fill-btn" @click="fillDemoOtp">
-          Điền nhanh
-        </button>
       </div>
 
       <div class="otp-grid" @paste="handleOtpPaste">

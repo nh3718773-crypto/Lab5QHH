@@ -37,8 +37,7 @@ const handleRegister = async () => {
 
   loading.value = true
   try {
-    await new Promise((r) => setTimeout(r, 250))
-    const user = registerUser({
+    const user = await registerUser({
       fullName: form.fullName,
       email: form.email,
       password: form.password,

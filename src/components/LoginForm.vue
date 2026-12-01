@@ -26,8 +26,7 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
-    await new Promise((r) => setTimeout(r, 250))
-    const user = loginUser({
+    const user = await loginUser({
       email: form.email,
       password: form.password,
       remember: form.remember,
