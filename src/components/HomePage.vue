@@ -2,14 +2,18 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import CartDrawer from './CartDrawer.vue'
 import ProductCatalog from './ProductCatalog.vue'
+import ProductFormModal from './ProductFormModal.vue'
 import {
   computeCartSummary,
+  createProduct,
+  deleteProduct,
   fetchCart,
   fetchOrders,
   fetchProducts,
   formatVnd,
   placeOrder,
   saveCart,
+  updateProduct,
 } from '../services/cartService'
 
 const props = defineProps({
@@ -34,6 +38,10 @@ const appliedPromo = ref('')
 const checkoutLoading = ref(false)
 const cartError = ref('')
 const lastOrder = ref(null)
+const isProductModalOpen = ref(false)
+const editingProduct = ref(null)
+const productSaving = ref(false)
+const productFormError = ref('')
 
 const userInitial = computed(() => {
   const name = props.user?.fullName?.trim()
@@ -160,6 +168,51 @@ const handleCheckout = async ({ note }) => {
     checkoutLoading.value = false
   }
 }
+
+const openCreateProduct = () => {
+  editingProduct.value = null
+  productFormError.value = ''
+  isProductModalOpen.value = true
+}
+
+const openEditProduct = (product) => {
+  editingProduct.value = product
+  productFormError.value = ''
+  isProductModalOpen.value = true
+}
+
+const handleSaveProduct = async (payload) => {
+  productFormError.value = ''
+  productSaving.value = true
+  try {
+    if (editingProduct.value) {
+      const updated = await updateProduct(editingProduct.value.id, payload)
+      products.value = products.value.map((p) => (p.id === updated.id ? updated : p))
+    } else {
+      const created = await createProduct(payload)
+      products.value = [created, ...products.value]
+    }
+    isProductModalOpen.value = false
+    editingProduct.value = null
+  } catch (err) {
+    productFormError.value = err.message || 'Không thể lưu sản phẩm.'
+  } finally {
+    productSaving.value = false
+  }
+}
+
+const handleDeleteProduct = async (product) => {
+  cartError.value = ''
+  try {
+    await deleteProduct(product.id)
+    products.value = products.value.filter((p) => p.id !== product.id)
+    if (cartItems.value.some((item) => item.productId === product.id)) {
+      await persistCart(cartItems.value.filter((item) => item.productId !== product.id))
+    }
+  } catch (err) {
+    cartError.value = err.message || 'Không thể xóa sản phẩm.'
+  }
+}
 </script>
 
 <template>
@@ -254,8 +307,20 @@ const handleCheckout = async ({ note }) => {
         :cart-items="cartItems"
         :loading="catalogLoading"
         @add-to-cart="addToCart"
+        @create-product="openCreateProduct"
+        @edit-product="openEditProduct"
+        @delete-product="handleDeleteProduct"
       />
     </div>
+
+    <ProductFormModal
+      :open="isProductModalOpen"
+      :product="editingProduct"
+      :saving="productSaving"
+      :error-message="productFormError"
+      @close="isProductModalOpen = false"
+      @submit="handleSaveProduct"
+    />
 
     <CartDrawer
       :open="isCartOpen"

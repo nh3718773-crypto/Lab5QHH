@@ -17,11 +17,12 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['add-to-cart'])
+const emit = defineEmits(['add-to-cart', 'create-product', 'edit-product', 'delete-product'])
 
 const searchQuery = ref('')
 const selectedCategory = ref('Tất cả')
 const recentlyAddedId = ref('')
+const confirmDeleteId = ref('')
 let feedbackTimer = null
 
 const categories = computed(() => {
@@ -69,17 +70,23 @@ const handleAdd = (product) => {
         <p class="catalog-subtitle">Chọn sản phẩm bạn muốn thêm vào giỏ hàng</p>
       </div>
 
-      <div class="catalog-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          v-model="searchQuery"
-          type="search"
-          placeholder="Tìm sản phẩm..."
-          aria-label="Tìm sản phẩm"
-        />
+      <div class="catalog-toolbar">
+        <div class="catalog-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Tìm sản phẩm..."
+            aria-label="Tìm sản phẩm"
+          />
+        </div>
+
+        <button type="button" class="create-product-btn" @click="emit('create-product')">
+          + Thêm sản phẩm
+        </button>
       </div>
     </div>
 
@@ -155,6 +162,44 @@ const handleAdd = (product) => {
               <span>+ Thêm vào giỏ</span>
             </template>
           </button>
+
+          <div class="product-admin-actions">
+            <button
+              type="button"
+              class="admin-action-btn edit-product-btn"
+              @click="emit('edit-product', product)"
+            >
+              Sửa
+            </button>
+
+            <template v-if="confirmDeleteId === product.id">
+              <button
+                type="button"
+                class="admin-action-btn confirm-delete-btn"
+                @click="
+                  emit('delete-product', product);
+                  confirmDeleteId = ''
+                "
+              >
+                Xác nhận xóa
+              </button>
+              <button
+                type="button"
+                class="admin-action-btn cancel-delete-btn"
+                @click="confirmDeleteId = ''"
+              >
+                Hủy
+              </button>
+            </template>
+            <button
+              v-else
+              type="button"
+              class="admin-action-btn delete-product-btn"
+              @click="confirmDeleteId = product.id"
+            >
+              Xóa
+            </button>
+          </div>
         </div>
       </article>
     </div>
@@ -457,5 +502,76 @@ const handleAdd = (product) => {
 .add-cart-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.create-product-btn {
+  padding: 10px 16px;
+  border: 1px solid #2563eb;
+  border-radius: 0;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.18s ease;
+}
+
+.create-product-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.product-admin-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.admin-action-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.edit-product-btn:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.delete-product-btn:hover {
+  border-color: #ef4444;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.confirm-delete-btn {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.confirm-delete-btn:hover {
+  background: #b91c1c;
+}
+
+.cancel-delete-btn:hover {
+  background: #e5e7eb;
 }
 </style>

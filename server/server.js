@@ -13,6 +13,7 @@ const __dirname = path.dirname(__filename)
 const ENV_PATH = path.join(__dirname, '.env')
 const DATA_DIR = path.join(__dirname, 'data')
 const USERS_FILE = path.join(DATA_DIR, 'users.json')
+const PRODUCTS_FILE = path.join(DATA_DIR, 'products.json')
 const CARTS_FILE = path.join(DATA_DIR, 'carts.json')
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json')
 
@@ -60,6 +61,49 @@ function readUsers() {
 
 function writeUsers(users) {
   writeJsonFile(USERS_FILE, users)
+}
+
+function readProducts() {
+  const saved = readJsonFile(PRODUCTS_FILE, null)
+  if (Array.isArray(saved)) return saved
+  writeJsonFile(PRODUCTS_FILE, PRODUCTS)
+  return PRODUCTS
+}
+
+function writeProducts(products) {
+  writeJsonFile(PRODUCTS_FILE, products)
+}
+
+function sanitizeProductPayload(body, existing = null) {
+  const name = String(body?.name ?? existing?.name ?? '').trim()
+  const category = String(body?.category ?? existing?.category ?? '').trim()
+  const description = String(body?.description ?? existing?.description ?? '').trim()
+  const badge = String(body?.badge ?? existing?.badge ?? '').trim()
+  const imageUrl = String(body?.imageUrl ?? existing?.imageUrl ?? '/images/products/prod-1.jpg').trim()
+  const price = Math.round(Number(body?.price ?? existing?.price ?? 0))
+  const originalPriceRaw = body?.originalPrice ?? existing?.originalPrice ?? 0
+  const originalPrice = originalPriceRaw ? Math.round(Number(originalPriceRaw)) : 0
+  const stock = Math.max(0, Math.floor(Number(body?.stock ?? existing?.stock ?? 0)))
+
+  if (!name) return { error: 'Vui lòng nhập tên sản phẩm.' }
+  if (!category) return { error: 'Vui lòng nhập danh mục sản phẩm.' }
+  if (!Number.isFinite(price) || price <= 0) return { error: 'Giá bán phải lớn hơn 0.' }
+  if (!Number.isFinite(stock) || stock < 0) return { error: 'Số lượng kho không hợp lệ.' }
+
+  return {
+    product: {
+      id: existing?.id || `prod-${Date.now()}`,
+      name,
+      category,
+      price,
+      originalPrice: originalPrice > price ? originalPrice : 0,
+      stock,
+      badge,
+      accent: existing?.accent || 'indigo',
+      imageUrl: imageUrl || '/images/products/prod-1.jpg',
+      description: description || 'Sản phẩm công nghệ chính hãng tại Technologia.',
+    },
+  }
 }
 
 function toPublicUser(user) {
@@ -366,7 +410,48 @@ export function createApp() {
   })
 
   app.get('/api/products', (_req, res) => {
-    res.json({ products: PRODUCTS, promoCodes: Object.keys(PROMO_CODES) })
+    res.json({ products: readProducts(), promoCodes: Object.keys(PROMO_CODES) })
+  })
+
+  app.post('/api/products', (req, res) => {
+    const { product, error } = sanitizeProductPayload(req.body)
+    if (error) {
+      return res.status(400).json({ error })
+    }
+    const products = readProducts()
+    products.unshift(product)
+    writeProducts(products)
+    return res.status(201).json({ product })
+  })
+
+  const handleUpdateProduct = (req, res) => {
+    const id = String(req.params?.id || '').trim()
+    const products = readProducts()
+    const index = products.findIndex((p) => p.id === id)
+    if (index === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy sản phẩm.' })
+    }
+    const { product, error } = sanitizeProductPayload(req.body, products[index])
+    if (error) {
+      return res.status(400).json({ error })
+    }
+    products[index] = product
+    writeProducts(products)
+    return res.json({ product })
+  }
+
+  app.put('/api/products/:id', handleUpdateProduct)
+  app.patch('/api/products/:id', handleUpdateProduct)
+
+  app.delete('/api/products/:id', (req, res) => {
+    const id = String(req.params?.id || '').trim()
+    const products = readProducts()
+    const next = products.filter((p) => p.id !== id)
+    if (next.length === products.length) {
+      return res.status(404).json({ error: 'Không tìm thấy sản phẩm.' })
+    }
+    writeProducts(next)
+    return res.json({ ok: true, id })
   })
 
   app.get('/api/cart', (req, res) => {
@@ -385,7 +470,7 @@ export function createApp() {
       return res.status(400).json({ error: 'Thiếu userId.' })
     }
 
-    const { items } = calculateOrderTotals(rawItems)
+    const { items } = calculateOrderTotals(rawItems, '', readProducts())
     const sanitized = items.map(({ productId, quantity }) => ({ productId, quantity }))
 
     const carts = readJsonFile(CARTS_FILE, {})
@@ -418,7 +503,7 @@ export function createApp() {
       return res.status(400).json({ error: 'Mã giảm giá không hợp lệ.' })
     }
 
-    const summary = calculateOrderTotals(rawItems, promoCode)
+    const summary = calculateOrderTotals(rawItems, promoCode, readProducts())
     if (summary.items.length === 0) {
       return res.status(400).json({ error: 'Giỏ hàng đang trống.' })
     }
