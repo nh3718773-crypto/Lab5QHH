@@ -38,7 +38,7 @@
       "reviewCount": 128,
       "stock": 15,
       "badge": "Bán chạy",
-      "imageUrl": "https://placehold.co/400x300/1e293b/f8fafc?text=MacBook+Air+M3",
+      "imageUrl": "/images/products/sp001.jpg",
       "specs": [
         "Apple M3 8-core",
         "RAM 16GB",
@@ -59,7 +59,7 @@
       "reviewCount": 64,
       "stock": 8,
       "badge": "Gaming",
-      "imageUrl": "https://placehold.co/400x300/0f172a/38bdf8?text=ROG+Strix+G16",
+      "imageUrl": "/images/products/sp002.jpg",
       "specs": [
         "Core i7-13650HX",
         "RTX 4060 8GB",
@@ -80,7 +80,7 @@
       "reviewCount": 245,
       "stock": 22,
       "badge": "Mới",
-      "imageUrl": "https://placehold.co/400x300/18181b/e4e4e7?text=iPhone+16+Pro+Max",
+      "imageUrl": "/images/products/sp003.jpg",
       "specs": [
         "Chip A18 Pro",
         "6.9\" Super Retina",
@@ -101,7 +101,7 @@
       "reviewCount": 189,
       "stock": 19,
       "badge": "Giảm sâu",
-      "imageUrl": "https://placehold.co/400x300/1e1b4b/c7d2fe?text=Galaxy+S24+Ultra",
+      "imageUrl": "/images/products/sp004.jpg",
       "specs": [
         "Snapdragon 8 Gen 3",
         "Bút S-Pen",
@@ -122,7 +122,7 @@
       "reviewCount": 97,
       "stock": 30,
       "badge": "Yêu thích",
-      "imageUrl": "https://placehold.co/400x300/27272a/fafafa?text=Sony+WH-1000XM5",
+      "imageUrl": "/images/products/sp005.jpg",
       "specs": [
         "Chống ồn ANC",
         "8 Micro",
@@ -143,7 +143,7 @@
       "reviewCount": 312,
       "stock": 40,
       "badge": "Bán chạy",
-      "imageUrl": "https://placehold.co/400x300/f1f5f9/0f172a?text=AirPods+Pro+2",
+      "imageUrl": "/images/products/sp006.jpg",
       "specs": [
         "Chip H2",
         "Chống ồn 2x",
@@ -164,7 +164,7 @@
       "reviewCount": 53,
       "stock": 12,
       "badge": "",
-      "imageUrl": "https://placehold.co/400x300/09090b/f43f5e?text=LG+UltraGear+27%22",
+      "imageUrl": "/images/products/sp007.jpg",
       "specs": [
         "27\" QHD 2K",
         "IPS 1ms",
@@ -185,7 +185,7 @@
       "reviewCount": 76,
       "stock": 25,
       "badge": "Hot",
-      "imageUrl": "https://placehold.co/400x300/1f2937/fbbf24?text=Keychron+K2+Pro",
+      "imageUrl": "/images/products/prod-2.jpg",
       "specs": [
         "Layout 75%",
         "Hot-swappable",
@@ -206,7 +206,7 @@
       "reviewCount": 142,
       "stock": 18,
       "badge": "Văn phòng",
-      "imageUrl": "https://placehold.co/400x300/334155/f8fafc?text=MX+Master+3S",
+      "imageUrl": "/images/products/prod-4.jpg",
       "specs": [
         "8000 DPI",
         "Click siêu êm",
@@ -227,7 +227,7 @@
       "reviewCount": 41,
       "stock": 10,
       "badge": "Công suất lớn",
-      "imageUrl": "https://placehold.co/400x300/020617/22d3ee?text=Anker+Prime+200W",
+      "imageUrl": "/images/products/sp010.jpg",
       "specs": [
         "20.000mAh",
         "200W Max",
@@ -248,7 +248,7 @@
       "reviewCount": 12,
       "stock": 99,
       "badge": "Test QR",
-      "imageUrl": "https://placehold.co/400x300/1e293b/38bdf8?text=Test+QR+2K",
+      "imageUrl": "/images/products/sp011.jpg",
       "specs": [
         "Silicone dẻo",
         "Gọn dây sạc",
@@ -268,7 +268,7 @@
       "reviewCount": 8,
       "stock": 99,
       "badge": "Test QR",
-      "imageUrl": "https://placehold.co/400x300/0f172a/22c55e?text=Webcam+Cover+2K",
+      "imageUrl": "/images/products/sp012.jpg",
       "specs": [
         "Siêu mỏng 0.7mm",
         "Bảo vệ riêng tư",
