@@ -1,19 +1,16 @@
 <script setup>
 import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import ForgotPasswordForm from './components/ForgotPasswordForm.vue'
 import HomePage from './components/HomePage.vue'
 import LoginForm from './components/LoginForm.vue'
 import RegisterForm from './components/RegisterForm.vue'
 import SocialAuthModal from './components/SocialAuthModal.vue'
-import { clearSession, getSavedSession, loginWithSocial } from './services/authStorage'
-import { hasOAuthConfig, signInWithFacebook, signInWithGoogle } from './services/socialOAuth'
+import { useAuthStore } from './stores/authStore'
 
-const mode = ref('login') // 'login' | 'register' | 'forgot'
-const currentUser = ref(getSavedSession())
-const notice = ref('')
-const socialError = ref('')
-const socialLoading = ref(false)
-const socialProvider = ref(null)
+const authStore = useAuthStore()
+const { mode, currentUser, notice, socialError, socialProvider } = storeToRefs(authStore)
+
 const cardGlow = ref({ x: 50, y: 50, active: false })
 
 const handleMouseMove = (event) => {
@@ -26,81 +23,12 @@ const handleMouseMove = (event) => {
 const handleMouseLeave = () => {
   cardGlow.value.active = false
 }
-
-const switchMode = (nextMode) => {
-  mode.value = nextMode
-  notice.value = ''
-  socialError.value = ''
-}
-
-const onLoginSuccess = (user) => {
-  currentUser.value = user
-  socialError.value = ''
-  notice.value = 'Đăng nhập thành công!'
-}
-
-const onSocialAuthenticated = (user) => {
-  const providerName = user.provider === 'facebook' ? 'Facebook' : 'Google'
-  socialProvider.value = null
-  currentUser.value = user
-  notice.value = `Đăng nhập qua ${providerName} thành công!`
-}
-
-const handleSocialLogin = async (provider) => {
-  if (socialLoading.value) return
-  socialError.value = ''
-  notice.value = ''
-
-  if (!hasOAuthConfig(provider)) {
-    socialProvider.value = provider
-    return
-  }
-
-  socialLoading.value = true
-
-  try {
-    const profile =
-      provider === 'facebook' ? await signInWithFacebook() : await signInWithGoogle()
-
-    const user = await loginWithSocial({
-      ...profile,
-      remember: true,
-    })
-    onSocialAuthenticated(user)
-  } catch (err) {
-    socialError.value = err.message || 'Đăng nhập mạng xã hội thất bại.'
-  } finally {
-    socialLoading.value = false
-  }
-}
-
-const onRegisterSuccess = (user) => {
-  notice.value = `Đăng ký thành công cho ${user.fullName}! Vui lòng đăng nhập.`
-  mode.value = 'login'
-}
-
-const onResetSuccess = ({ email }) => {
-  notice.value = `Đặt lại mật khẩu thành công cho ${email}! Vui lòng đăng nhập bằng mật khẩu mới.`
-  mode.value = 'login'
-}
-
-const logout = () => {
-  clearSession()
-  currentUser.value = null
-  notice.value = 'Bạn đã đăng xuất khỏi hệ thống.'
-}
 </script>
 
 <template>
   <main class="auth-page" :class="{ 'is-storefront': currentUser }">
     <Transition name="form-swap" mode="out-in">
-      <HomePage
-        v-if="currentUser"
-        key="home"
-        :user="currentUser"
-        :notice="notice"
-        @logout="logout"
-      />
+      <HomePage v-if="currentUser" key="home" />
 
       <div
         v-else
@@ -121,7 +49,7 @@ const logout = () => {
             type="button"
             class="tab-btn"
             :class="{ active: mode === 'login' }"
-            @click="switchMode('login')"
+            @click="authStore.switchMode('login')"
           >
             Đăng nhập
           </button>
@@ -129,7 +57,7 @@ const logout = () => {
             type="button"
             class="tab-btn"
             :class="{ active: mode === 'register' }"
-            @click="switchMode('register')"
+            @click="authStore.switchMode('register')"
           >
             Đăng ký
           </button>
@@ -147,23 +75,23 @@ const logout = () => {
           <LoginForm
             v-if="mode === 'login'"
             key="login"
-            @switch-to-register="switchMode('register')"
-            @switch-to-forgot="switchMode('forgot')"
-            @login-success="onLoginSuccess"
-            @social-login="handleSocialLogin"
+            @switch-to-register="authStore.switchMode('register')"
+            @switch-to-forgot="authStore.switchMode('forgot')"
+            @login-success="authStore.onLoginSuccess"
+            @social-login="authStore.handleSocialLogin"
           />
           <RegisterForm
             v-else-if="mode === 'register'"
             key="register"
-            @switch-to-login="switchMode('login')"
-            @register-success="onRegisterSuccess"
-            @social-login="handleSocialLogin"
+            @switch-to-login="authStore.switchMode('login')"
+            @register-success="authStore.onRegisterSuccess"
+            @social-login="authStore.handleSocialLogin"
           />
           <ForgotPasswordForm
             v-else
             key="forgot"
-            @switch-to-login="switchMode('login')"
-            @reset-success="onResetSuccess"
+            @switch-to-login="authStore.switchMode('login')"
+            @reset-success="authStore.onResetSuccess"
           />
         </Transition>
       </div>
@@ -171,8 +99,8 @@ const logout = () => {
 
     <SocialAuthModal
       :provider="socialProvider"
-      @close="socialProvider = null"
-      @authenticated="onSocialAuthenticated"
+      @close="authStore.closeSocialModal"
+      @authenticated="authStore.onSocialAuthenticated"
     />
   </main>
 </template>

@@ -1,301 +1,43 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import CartDrawer from './CartDrawer.vue'
 import OrderStatusPage from './OrderStatusPage.vue'
 import ProductCatalog from './ProductCatalog.vue'
 import ProductFormModal from './ProductFormModal.vue'
-import {
-  computeCartSummary,
-  createProduct,
-  deleteProduct,
-  fetchAllOrders,
-  fetchCart,
-  fetchOrders,
-  fetchProducts,
-  formatVnd,
-  markOrderPaid,
-  placeOrder,
-  saveCart,
-  updateProduct,
-} from '../services/cartService'
+import { formatVnd } from '../services/cartService'
+import { useAuthStore } from '../stores/authStore'
+import { useShopStore } from '../stores/shopStore'
 
-const props = defineProps({
-  user: {
-    type: Object,
-    required: true,
-  },
-  notice: {
-    type: String,
-    default: '',
-  },
-})
+const authStore = useAuthStore()
+const shopStore = useShopStore()
 
-const emit = defineEmits(['logout'])
+const { currentUser, notice, userInitial, providerInfo } = storeToRefs(authStore)
+const {
+  orders,
+  activeView,
+  cartSummary,
+  pendingQrOrder,
+  isProductModalOpen,
+  editingProduct,
+  productSaving,
+  productFormError,
+} = storeToRefs(shopStore)
 
-const products = ref([])
-const cartItems = ref([])
-const orders = ref([])
-const allOrders = ref([])
-const catalogLoading = ref(true)
-const ACTIVE_VIEW_STORAGE_KEY = 'lab5_home_active_view'
-const activeView = ref(sessionStorage.getItem(ACTIVE_VIEW_STORAGE_KEY) === 'orders' ? 'orders' : 'shop')
-const CART_OPEN_STORAGE_KEY = 'lab5_cart_drawer_open'
-const isCartOpen = ref(sessionStorage.getItem(CART_OPEN_STORAGE_KEY) === '1')
-const appliedPromo = ref('')
-const checkoutLoading = ref(false)
-const cartError = ref('')
-const lastOrder = ref(null)
-const isProductModalOpen = ref(false)
-const editingProduct = ref(null)
-const productSaving = ref(false)
-const productFormError = ref('')
-
-const userInitial = computed(() => {
-  const name = props.user?.fullName?.trim()
-  return name ? name.charAt(0).toUpperCase() : 'U'
-})
-
-const providerInfo = computed(() => {
-  const provider = props.user?.provider
-  if (provider === 'facebook') {
-    return { label: 'Facebook', badgeClass: 'is-facebook' }
-  }
-  if (provider === 'google') {
-    return { label: 'Google', badgeClass: 'is-google' }
-  }
-  return { label: 'Email & Mật khẩu', badgeClass: 'is-local' }
-})
-
-const pendingQrOrder = computed(() =>
-  orders.value.find((o) => o.paymentMethod === 'sepay_qr' && o.paymentStatus === 'pending') || null,
-)
-
-const openCartDrawer = () => {
-  if (lastOrder.value?.paymentStatus === 'paid' || lastOrder.value?.paymentMethod === 'cod') {
-    lastOrder.value = pendingQrOrder.value
-  } else if (!lastOrder.value && pendingQrOrder.value) {
-    lastOrder.value = pendingQrOrder.value
-  }
-  isCartOpen.value = true
-}
-
-const cartSummary = computed(() =>
-  computeCartSummary(cartItems.value, products.value, appliedPromo.value),
-)
-
-const loadShopData = async () => {
-  catalogLoading.value = true
-  cartError.value = ''
-  try {
-    const [productList, savedCart, savedOrders, fetchedAllOrders] = await Promise.all([
-      fetchProducts(),
-      fetchCart(props.user.id),
-      fetchOrders(props.user.id),
-      fetchAllOrders(),
-    ])
-    products.value = productList
-    cartItems.value = savedCart
-    orders.value = savedOrders
-    allOrders.value = fetchedAllOrders
-    if (!lastOrder.value) {
-      lastOrder.value =
-        savedOrders.find((o) => o.paymentMethod === 'sepay_qr' && o.paymentStatus === 'pending') ||
-        null
-    }
-  } catch (err) {
-    cartError.value = err.message || 'Không thể tải dữ liệu cửa hàng.'
-  } finally {
-    catalogLoading.value = false
-  }
-}
-
-const refreshOrders = async () => {
-  try {
-    const [savedOrders, fetchedAllOrders] = await Promise.all([
-      fetchOrders(props.user.id),
-      fetchAllOrders(),
-    ])
-    orders.value = savedOrders
-    allOrders.value = fetchedAllOrders
-  } catch (err) {
-    cartError.value = err.message || 'Không thể làm mới danh sách đơn hàng.'
-  }
-}
-
-onMounted(loadShopData)
-watch(activeView, (view) => {
-  try {
-    sessionStorage.setItem(ACTIVE_VIEW_STORAGE_KEY, view)
-  } catch {
-    // Ignore storage errors
-  }
-})
-watch(isCartOpen, (open) => {
-  try {
-    if (open) {
-      sessionStorage.setItem(CART_OPEN_STORAGE_KEY, '1')
-    } else {
-      sessionStorage.removeItem(CART_OPEN_STORAGE_KEY)
-    }
-  } catch {
-    // Ignore storage errors
+onMounted(() => {
+  if (currentUser.value?.id) {
+    shopStore.loadShopData(currentUser.value.id)
   }
 })
 
 watch(
-  () => props.user?.id,
+  () => currentUser.value?.id,
   (nextId, prevId) => {
     if (nextId && nextId !== prevId) {
-      loadShopData()
+      shopStore.loadShopData(nextId)
     }
   },
 )
-
-const persistCart = async (nextItems) => {
-  cartItems.value = nextItems
-  try {
-    const synced = await saveCart(props.user.id, nextItems)
-    cartItems.value = synced
-  } catch (err) {
-    cartError.value = err.message || 'Không thể đồng bộ giỏ hàng.'
-  }
-}
-
-const addToCart = async (product) => {
-  lastOrder.value = null
-  cartError.value = ''
-  const existing = cartItems.value.find((item) => item.productId === product.id)
-  const nextItems = existing
-    ? cartItems.value.map((item) =>
-        item.productId === product.id
-          ? { ...item, quantity: Math.min(product.stock, item.quantity + 1) }
-          : item,
-      )
-    : [...cartItems.value, { productId: product.id, quantity: 1 }]
-
-  await persistCart(nextItems)
-}
-
-const updateQuantity = async ({ productId, quantity }) => {
-  cartError.value = ''
-  if (quantity <= 0) {
-    await removeItem(productId)
-    return
-  }
-
-  const product = products.value.find((p) => p.id === productId)
-  const maxStock = product ? product.stock : quantity
-  const clamped = Math.min(maxStock, quantity)
-
-  const nextItems = cartItems.value.map((item) =>
-    item.productId === productId ? { ...item, quantity: clamped } : item,
-  )
-  await persistCart(nextItems)
-}
-
-const removeItem = async (productId) => {
-  cartError.value = ''
-  const nextItems = cartItems.value.filter((item) => item.productId !== productId)
-  await persistCart(nextItems)
-}
-
-const clearCart = async () => {
-  cartError.value = ''
-  appliedPromo.value = ''
-  await persistCart([])
-}
-
-const handleCheckout = async ({ note, paymentMethod = 'cod' }) => {
-  if (cartSummary.value.detailedItems.length === 0) return
-  cartError.value = ''
-  checkoutLoading.value = true
-
-  try {
-    const order = await placeOrder({
-      userId: props.user.id,
-      items: cartItems.value,
-      promoCode: appliedPromo.value,
-      note,
-      paymentMethod,
-    })
-    lastOrder.value = order
-    orders.value = [order, ...orders.value]
-    allOrders.value = [order, ...allOrders.value]
-    cartItems.value = []
-    appliedPromo.value = ''
-  } catch (err) {
-    cartError.value = err.message || 'Đặt hàng thất bại.'
-  } finally {
-    checkoutLoading.value = false
-  }
-}
-
-const syncUpdatedOrderInState = (updated) => {
-  if (!updated?.id) return
-  orders.value = orders.value.map((order) => (order.id === updated.id ? updated : order))
-  allOrders.value = allOrders.value.map((order) => (order.id === updated.id ? updated : order))
-  if (lastOrder.value?.id === updated.id) {
-    lastOrder.value = updated
-  }
-}
-
-const handleOrderPaid = async ({ orderId, paymentInfo, alreadyPaidInDb, updatedOrder }) => {
-  cartError.value = ''
-  try {
-    const updated =
-      alreadyPaidInDb && updatedOrder
-        ? updatedOrder
-        : await markOrderPaid(orderId, paymentInfo)
-    syncUpdatedOrderInState(updated)
-  } catch (err) {
-    cartError.value = err.message || 'Không thể cập nhật trạng thái thanh toán.'
-  }
-}
-
-const openCreateProduct = () => {
-  editingProduct.value = null
-  productFormError.value = ''
-  isProductModalOpen.value = true
-}
-
-const openEditProduct = (product) => {
-  editingProduct.value = product
-  productFormError.value = ''
-  isProductModalOpen.value = true
-}
-
-const handleSaveProduct = async (payload) => {
-  productFormError.value = ''
-  productSaving.value = true
-  try {
-    if (editingProduct.value) {
-      const updated = await updateProduct(editingProduct.value.id, payload)
-      products.value = products.value.map((p) => (p.id === updated.id ? updated : p))
-    } else {
-      const created = await createProduct(payload)
-      products.value = [created, ...products.value]
-    }
-    isProductModalOpen.value = false
-    editingProduct.value = null
-  } catch (err) {
-    productFormError.value = err.message || 'Không thể lưu sản phẩm.'
-  } finally {
-    productSaving.value = false
-  }
-}
-
-const handleDeleteProduct = async (product) => {
-  cartError.value = ''
-  try {
-    await deleteProduct(product.id)
-    products.value = products.value.filter((p) => p.id !== product.id)
-    if (cartItems.value.some((item) => item.productId === product.id)) {
-      await persistCart(cartItems.value.filter((item) => item.productId !== product.id))
-    }
-  } catch (err) {
-    cartError.value = err.message || 'Không thể xóa sản phẩm.'
-  }
-}
 </script>
 
 <template>
@@ -324,7 +66,7 @@ const handleDeleteProduct = async (product) => {
               type="button"
               class="home-nav-btn"
               :class="{ active: activeView === 'shop' }"
-              @click="activeView = 'shop'"
+              @click="shopStore.setActiveView('shop')"
             >
               Cửa hàng
             </button>
@@ -332,7 +74,7 @@ const handleDeleteProduct = async (product) => {
               type="button"
               class="home-nav-btn"
               :class="{ active: activeView === 'orders' }"
-              @click="activeView = 'orders'"
+              @click="shopStore.setActiveView('orders')"
             >
               Trạng thái đơn hàng
               <span v-if="orders.length > 0" class="nav-count">{{ orders.length }}</span>
@@ -342,7 +84,7 @@ const handleDeleteProduct = async (product) => {
           <button
             type="button"
             class="cart-trigger-btn"
-            @click="openCartDrawer"
+            @click="shopStore.openCartDrawer"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
               <path d="M6 6h15l-1.5 9h-12z" />
@@ -358,19 +100,19 @@ const handleDeleteProduct = async (product) => {
 
           <div class="home-avatar-sm">
             <img
-              v-if="user.avatarUrl"
-              :src="user.avatarUrl"
-              :alt="user.fullName"
+              v-if="currentUser?.avatarUrl"
+              :src="currentUser.avatarUrl"
+              :alt="currentUser.fullName"
               class="avatar-img"
               referrerpolicy="no-referrer"
             />
             <span v-else>{{ userInitial }}</span>
           </div>
           <div class="home-user-text">
-            <strong>{{ user.fullName }}</strong>
-            <small>{{ user.email }}</small>
+            <strong>{{ currentUser?.fullName }}</strong>
+            <small>{{ currentUser?.email }}</small>
           </div>
-          <button type="button" class="home-logout-btn" @click="emit('logout')">
+          <button type="button" class="home-logout-btn" @click="authStore.logout">
             Đăng xuất
           </button>
         </div>
@@ -382,23 +124,14 @@ const handleDeleteProduct = async (product) => {
         <div v-if="notice" class="alert alert-success">{{ notice }}</div>
       </Transition>
 
-      <OrderStatusPage
-        v-if="activeView === 'orders'"
-        :user="user"
-        :user-orders="orders"
-        :all-orders="allOrders"
-        :loading="catalogLoading"
-        @back-to-shop="activeView = 'shop'"
-        @refresh-orders="refreshOrders"
-        @order-updated="syncUpdatedOrderInState"
-      />
+      <OrderStatusPage v-if="activeView === 'orders'" />
 
       <template v-else>
         <div class="home-grid">
           <article class="home-stat-card">
             <span class="stat-label">Trạng thái tài khoản</span>
             <strong class="stat-value stat-active">Đang hoạt động</strong>
-            <p class="stat-desc">Phiên đăng nhập đã được lưu an toàn.</p>
+            <p class="stat-desc">Phiên đăng nhập ({{ providerInfo.label }}) đã lưu an toàn.</p>
           </article>
 
           <article class="home-stat-card">
@@ -411,8 +144,8 @@ const handleDeleteProduct = async (product) => {
             class="home-stat-card home-stat-clickable"
             role="button"
             tabindex="0"
-            @click="activeView = 'orders'"
-            @keydown.enter="activeView = 'orders'"
+            @click="shopStore.setActiveView('orders')"
+            @keydown.enter="shopStore.setActiveView('orders')"
           >
             <span class="stat-label">Đơn hàng đã đặt</span>
             <strong class="stat-value">{{ orders.length }} đơn</strong>
@@ -425,20 +158,12 @@ const handleDeleteProduct = async (product) => {
             Bạn có đơn <strong>#{{ pendingQrOrder.id }}</strong> ({{ pendingQrOrder.paymentCode }}) đang chờ thanh toán QR:
             <strong>{{ formatVnd(pendingQrOrder.total) }}</strong>
           </span>
-          <button type="button" class="pending-qr-btn" @click="openCartDrawer">
+          <button type="button" class="pending-qr-btn" @click="shopStore.openCartDrawer">
             Mở lại mã QR
           </button>
         </div>
 
-        <ProductCatalog
-          :products="products"
-          :cart-items="cartItems"
-          :loading="catalogLoading"
-          @add-to-cart="addToCart"
-          @create-product="openCreateProduct"
-          @edit-product="openEditProduct"
-          @delete-product="handleDeleteProduct"
-        />
+        <ProductCatalog />
       </template>
     </div>
 
@@ -447,26 +172,11 @@ const handleDeleteProduct = async (product) => {
       :product="editingProduct"
       :saving="productSaving"
       :error-message="productFormError"
-      @close="isProductModalOpen = false"
-      @submit="handleSaveProduct"
+      @close="shopStore.closeProductModal"
+      @submit="shopStore.saveProduct"
     />
 
-    <CartDrawer
-      :open="isCartOpen"
-      :summary="cartSummary"
-      :orders="orders"
-      :applied-promo="appliedPromo"
-      :checkout-loading="checkoutLoading"
-      :error-message="cartError"
-      :last-order="lastOrder"
-      @close="isCartOpen = false"
-      @update-qty="updateQuantity"
-      @remove-item="removeItem"
-      @clear-cart="clearCart"
-      @apply-promo="appliedPromo = $event"
-      @checkout="handleCheckout"
-      @order-paid="handleOrderPaid"
-    />
+    <CartDrawer />
   </section>
 </template>
 

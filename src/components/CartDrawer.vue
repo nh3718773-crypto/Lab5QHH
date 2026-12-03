@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { formatVnd, getOrderById, PROMO_CODES } from '../services/cartService'
 import {
   buildPaymentCode,
@@ -7,50 +8,23 @@ import {
   checkSepayTransaction,
   getSepayConfig,
 } from '../services/sepayService'
+import { useAuthStore } from '../stores/authStore'
+import { useShopStore } from '../stores/shopStore'
 
-const props = defineProps({
-  open: {
-    type: Boolean,
-    default: false,
-  },
-  summary: {
-    type: Object,
-    required: true,
-  },
-  orders: {
-    type: Array,
-    default: () => [],
-  },
-  appliedPromo: {
-    type: String,
-    default: '',
-  },
-  checkoutLoading: {
-    type: Boolean,
-    default: false,
-  },
-  errorMessage: {
-    type: String,
-    default: '',
-  },
-  lastOrder: {
-    type: Object,
-    default: null,
-  },
-})
-
-const emit = defineEmits([
-  'close',
-  'update-qty',
-  'remove-item',
-  'clear-cart',
-  'apply-promo',
-  'checkout',
-  'order-paid',
-])
+const authStore = useAuthStore()
+const shopStore = useShopStore()
+const {
+  isCartOpen: open,
+  cartSummary: summary,
+  orders,
+  appliedPromo,
+  checkoutLoading,
+  cartError: errorMessage,
+  lastOrder,
+} = storeToRefs(shopStore)
 
 const activeTab = ref('cart') // 'cart' | 'orders'
-const promoInput = ref(props.appliedPromo)
+const promoInput = ref(appliedPromo.value)
 const promoFeedback = ref('')
 const note = ref('')
 const paymentMethod = ref('sepay_qr') // 'sepay_qr' | 'cod'
@@ -73,7 +47,7 @@ const closeSse = () => {
 const openSseIfNeeded = () => {
   closeSse()
   const order = activeQrOrder.value
-  if (!props.open || !order || order.paymentStatus === 'paid' || typeof EventSource === 'undefined') {
+  if (!open.value || !order || order.paymentStatus === 'paid' || typeof EventSource === 'undefined') {
     return
   }
 
@@ -84,7 +58,7 @@ const openSseIfNeeded = () => {
       if (updated?.id && updated.id === activeQrOrder.value?.id) {
         paymentCheckError.value = ''
         paymentCheckMessage.value = 'Webhook SePay đã xác nhận thanh toán thành công!'
-        emit('order-paid', {
+        shopStore.handleOrderPaid({
           orderId: updated.id,
           alreadyPaidInDb: true,
           updatedOrder: updated,
@@ -101,16 +75,16 @@ const promoHints = computed(() => Object.keys(PROMO_CODES))
 
 const activeQrOrder = computed(() => {
   if (selectedQrOrderId.value) {
-    const found = props.orders.find((o) => o.id === selectedQrOrderId.value)
+    const found = orders.value.find((o) => o.id === selectedQrOrderId.value)
     if (found?.paymentMethod === 'sepay_qr') return found
   }
-  if (props.lastOrder?.paymentMethod === 'sepay_qr') {
-    return props.lastOrder
+  if (lastOrder.value?.paymentMethod === 'sepay_qr') {
+    return lastOrder.value
   }
   return null
 })
 
-const displayedOrder = computed(() => activeQrOrder.value || props.lastOrder)
+const displayedOrder = computed(() => activeQrOrder.value || lastOrder.value)
 
 const qrPaymentCode = computed(() => {
   if (!activeQrOrder.value) return ''
@@ -138,7 +112,7 @@ const verifySepayPayment = async () => {
     const latestOrder = await getOrderById(order.id).catch(() => null)
     if (latestOrder?.paymentStatus === 'paid') {
       paymentCheckMessage.value = 'Webhook SePay đã xác nhận thanh toán thành công!'
-      emit('order-paid', {
+      await shopStore.handleOrderPaid({
         orderId: latestOrder.id,
         alreadyPaidInDb: true,
         updatedOrder: latestOrder,
@@ -155,7 +129,7 @@ const verifySepayPayment = async () => {
 
       if (result.paid) {
         paymentCheckMessage.value = 'Đã nhận được tiền qua SePay! Đơn hàng đã được xác nhận.'
-        emit('order-paid', {
+        await shopStore.handleOrderPaid({
           orderId: order.id,
           paymentInfo: {
             sepayTransactionId: result.transaction?.id || '',
@@ -180,7 +154,7 @@ const confirmDemoPaid = () => {
   if (!order || order.paymentStatus === 'paid') return
   paymentCheckError.value = ''
   paymentCheckMessage.value = 'Đã xác nhận thanh toán (chế độ Demo).'
-  emit('order-paid', {
+  shopStore.handleOrderPaid({
     orderId: order.id,
     paymentInfo: { demoConfirmed: true },
   })
@@ -206,23 +180,20 @@ const copyPaymentCode = async () => {
   }
 }
 
-watch(
-  () => props.open,
-  (isOpen) => {
-    if (isOpen) {
-      promoInput.value = props.appliedPromo
-      promoFeedback.value = ''
-      paymentCheckMessage.value = ''
-      paymentCheckError.value = ''
-    } else {
-      selectedQrOrderId.value = ''
-      closeSse()
-    }
-  },
-)
+watch(open, (isOpen) => {
+  if (isOpen) {
+    promoInput.value = appliedPromo.value
+    promoFeedback.value = ''
+    paymentCheckMessage.value = ''
+    paymentCheckError.value = ''
+  } else {
+    selectedQrOrderId.value = ''
+    closeSse()
+  }
+})
 
 watch(
-  () => [props.open, activeQrOrder.value?.id, activeQrOrder.value?.paymentStatus],
+  () => [open.value, activeQrOrder.value?.id, activeQrOrder.value?.paymentStatus],
   () => {
     openSseIfNeeded()
   },
@@ -236,7 +207,7 @@ onUnmounted(() => {
 const submitPromo = () => {
   const code = promoInput.value.trim().toUpperCase()
   if (!code) {
-    emit('apply-promo', '')
+    shopStore.setAppliedPromo('')
     promoFeedback.value = ''
     return
   }
@@ -247,25 +218,28 @@ const submitPromo = () => {
   }
 
   promoFeedback.value = ''
-  emit('apply-promo', code)
+  shopStore.setAppliedPromo(code)
 }
 
 const usePromoHint = (code) => {
   promoInput.value = code
   promoFeedback.value = ''
-  emit('apply-promo', code)
+  shopStore.setAppliedPromo(code)
 }
 
 const removePromo = () => {
   promoInput.value = ''
   promoFeedback.value = ''
-  emit('apply-promo', '')
+  shopStore.setAppliedPromo('')
 }
 
 const handleCheckout = () => {
   paymentCheckMessage.value = ''
   paymentCheckError.value = ''
-  emit('checkout', { note: note.value, paymentMethod: paymentMethod.value })
+  shopStore.checkout(authStore.currentUser?.id, {
+    note: note.value,
+    paymentMethod: paymentMethod.value,
+  })
   note.value = ''
 }
 
@@ -287,8 +261,8 @@ const formatDate = (iso) => {
         role="dialog"
         aria-modal="true"
         aria-label="Giỏ hàng"
-        @click.self="emit('close')"
-        @keydown.esc="emit('close')"
+        @click.self="shopStore.closeCartDrawer"
+        @keydown.esc="shopStore.closeCartDrawer"
       >
         <aside class="cart-drawer">
           <header class="drawer-header">
@@ -310,7 +284,7 @@ const formatDate = (iso) => {
                 Đơn đã đặt ({{ orders.length }})
               </button>
             </div>
-            <button type="button" class="drawer-close" aria-label="Đóng giỏ hàng" @click="emit('close')">
+            <button type="button" class="drawer-close" aria-label="Đóng giỏ hàng" @click="shopStore.closeCartDrawer">
               ✕
             </button>
           </header>
@@ -419,7 +393,7 @@ const formatDate = (iso) => {
               </div>
               <h3>Giỏ hàng của bạn đang trống</h3>
               <p>Hãy chọn vài sản phẩm từ cửa hàng để bắt đầu mua sắm.</p>
-              <button type="button" class="submit-btn" @click="emit('close')">
+              <button type="button" class="submit-btn" @click="shopStore.closeCartDrawer">
                 Tiếp tục mua sắm
               </button>
             </div>
@@ -450,7 +424,7 @@ const formatDate = (iso) => {
                         class="remove-item-btn"
                         title="Xóa sản phẩm"
                         aria-label="Xóa sản phẩm"
-                        @click="emit('remove-item', item.id)"
+                        @click="shopStore.removeItem(authStore.currentUser?.id, item.id)"
                       >
                         ✕
                       </button>
@@ -463,7 +437,12 @@ const formatDate = (iso) => {
                           type="button"
                           class="qty-btn"
                           aria-label="Giảm số lượng"
-                          @click="emit('update-qty', { productId: item.id, quantity: item.quantity - 1 })"
+                          @click="
+                            shopStore.updateQuantity(authStore.currentUser?.id, {
+                              productId: item.id,
+                              quantity: item.quantity - 1,
+                            })
+                          "
                         >
                           −
                         </button>
@@ -473,7 +452,12 @@ const formatDate = (iso) => {
                           class="qty-btn"
                           :disabled="item.quantity >= item.stock"
                           aria-label="Tăng số lượng"
-                          @click="emit('update-qty', { productId: item.id, quantity: item.quantity + 1 })"
+                          @click="
+                            shopStore.updateQuantity(authStore.currentUser?.id, {
+                              productId: item.id,
+                              quantity: item.quantity + 1,
+                            })
+                          "
                         >
                           +
                         </button>
@@ -572,7 +556,7 @@ const formatDate = (iso) => {
                   type="button"
                   class="clear-cart-btn"
                   :disabled="checkoutLoading"
-                  @click="emit('clear-cart')"
+                  @click="shopStore.clearCart(authStore.currentUser?.id)"
                 >
                   Xóa hết
                 </button>

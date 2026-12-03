@@ -1,23 +1,13 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { formatVnd } from '../services/cartService'
+import { useAuthStore } from '../stores/authStore'
+import { useShopStore } from '../stores/shopStore'
 
-const props = defineProps({
-  products: {
-    type: Array,
-    default: () => [],
-  },
-  cartItems: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const emit = defineEmits(['add-to-cart', 'create-product', 'edit-product', 'delete-product'])
+const authStore = useAuthStore()
+const shopStore = useShopStore()
+const { products, cartItems, catalogLoading: loading } = storeToRefs(shopStore)
 
 const searchQuery = ref('')
 const selectedCategory = ref('Tất cả')
@@ -26,13 +16,13 @@ const confirmDeleteId = ref('')
 let feedbackTimer = null
 
 const categories = computed(() => {
-  const unique = new Set(props.products.map((p) => p.category))
+  const unique = new Set(products.value.map((p) => p.category))
   return ['Tất cả', ...unique]
 })
 
 const quantityById = computed(() => {
   const map = new Map()
-  for (const item of props.cartItems) {
+  for (const item of cartItems.value) {
     map.set(item.productId, item.quantity)
   }
   return map
@@ -40,7 +30,7 @@ const quantityById = computed(() => {
 
 const filteredProducts = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  return props.products.filter((product) => {
+  return products.value.filter((product) => {
     const matchCategory =
       selectedCategory.value === 'Tất cả' || product.category === selectedCategory.value
     const matchSearch =
@@ -53,7 +43,7 @@ const filteredProducts = computed(() => {
 })
 
 const handleAdd = (product) => {
-  emit('add-to-cart', product)
+  shopStore.addToCart(authStore.currentUser?.id, product)
   recentlyAddedId.value = product.id
   if (feedbackTimer) clearTimeout(feedbackTimer)
   feedbackTimer = setTimeout(() => {
@@ -84,7 +74,7 @@ const handleAdd = (product) => {
           />
         </div>
 
-        <button type="button" class="create-product-btn" @click="emit('create-product')">
+        <button type="button" class="create-product-btn" @click="shopStore.openCreateProduct">
           + Thêm sản phẩm
         </button>
       </div>
@@ -167,7 +157,7 @@ const handleAdd = (product) => {
             <button
               type="button"
               class="admin-action-btn edit-product-btn"
-              @click="emit('edit-product', product)"
+              @click="shopStore.openEditProduct(product)"
             >
               Sửa
             </button>
@@ -177,7 +167,7 @@ const handleAdd = (product) => {
                 type="button"
                 class="admin-action-btn confirm-delete-btn"
                 @click="
-                  emit('delete-product', product);
+                  shopStore.removeProduct(authStore.currentUser?.id, product);
                   confirmDeleteId = ''
                 "
               >

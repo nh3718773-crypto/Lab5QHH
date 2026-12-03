@@ -1,33 +1,22 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import {
   formatVnd,
   getNextOrderStatus,
   ORDER_FLOW_STEPS,
   ORDER_STATUS_OPTIONS,
-  updateOrderStatus,
 } from '../services/cartService'
+import { useAuthStore } from '../stores/authStore'
+import { useShopStore } from '../stores/shopStore'
 
-const props = defineProps({
-  user: {
-    type: Object,
-    required: true,
-  },
-  userOrders: {
-    type: Array,
-    default: () => [],
-  },
-  allOrders: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const emit = defineEmits(['back-to-shop', 'refresh-orders', 'order-updated'])
+const authStore = useAuthStore()
+const shopStore = useShopStore()
+const {
+  orders: userOrders,
+  allOrders,
+  catalogLoading: loading,
+} = storeToRefs(shopStore)
 
 const scope = ref('mine') // 'mine' | 'all'
 const statusFilter = ref('Tất cả')
@@ -39,7 +28,7 @@ const errorMessage = ref('')
 const drafts = reactive({})
 
 const sourceOrders = computed(() =>
-  scope.value === 'all' ? props.allOrders : props.userOrders,
+  scope.value === 'all' ? allOrders.value : userOrders.value,
 )
 
 const ensureDraft = (order) => {
@@ -156,14 +145,13 @@ const applyStatusUpdate = async (order, overridePayload = null) => {
 
   savingOrderId.value = order.id
   try {
-    const updated = await updateOrderStatus(order.id, payload)
+    const updated = await shopStore.changeOrderStatus(order.id, payload)
     drafts[order.id] = {
       status: updated.status,
       paymentStatus: updated.paymentStatus || 'unpaid',
       statusNote: updated.statusNote || '',
     }
     feedbackMessage.value = `Đã cập nhật đơn #${updated.id} sang trạng thái "${updated.status}".`
-    emit('order-updated', updated)
   } catch (err) {
     errorMessage.value = err?.message || 'Không thể cập nhật trạng thái đơn hàng.'
   } finally {
@@ -204,10 +192,14 @@ const cancelOrder = (order) => {
       </div>
 
       <div class="order-header-actions">
-        <button type="button" class="order-btn-outline" @click="emit('refresh-orders')">
+        <button
+          type="button"
+          class="order-btn-outline"
+          @click="shopStore.refreshOrders(authStore.currentUser?.id)"
+        >
           Làm mới
         </button>
-        <button type="button" class="order-btn-dark" @click="emit('back-to-shop')">
+        <button type="button" class="order-btn-dark" @click="shopStore.setActiveView('shop')">
           ← Quay lại cửa hàng
         </button>
       </div>
@@ -305,7 +297,7 @@ const cancelOrder = (order) => {
     <div v-else-if="filteredOrders.length === 0" class="order-empty-state">
       <h3>Không có đơn hàng nào phù hợp</h3>
       <p>Hãy thử đổi bộ lọc trạng thái hoặc quay lại cửa hàng để tạo đơn hàng mới.</p>
-      <button type="button" class="order-btn-primary" @click="emit('back-to-shop')">
+      <button type="button" class="order-btn-primary" @click="shopStore.setActiveView('shop')">
         Mua sắm ngay
       </button>
     </div>
