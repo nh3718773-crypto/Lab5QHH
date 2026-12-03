@@ -48,25 +48,15 @@
       "description": "Thiết kế mỏng nhẹ vỏ nhôm nguyên khối, hiệu năng mạnh mẽ cho công việc và học tập."
     },
     {
-      "id": "SP002",
       "name": "Laptop ASUS ROG Strix G16 RTX 4060",
       "category": "laptop",
-      "brand": "ASUS",
-      "price": 34490000,
+      "price": 2000,
       "originalPrice": 37990000,
-      "discountPercent": 9,
-      "rating": 4.8,
-      "reviewCount": 64,
       "stock": 8,
       "badge": "Gaming",
       "imageUrl": "/images/products/sp002.jpg",
-      "specs": [
-        "Core i7-13650HX",
-        "RTX 4060 8GB",
-        "RAM 16GB DDR5",
-        "16\" 165Hz"
-      ],
-      "description": "Laptop gaming hiệu năng cao với hệ thống tản nhiệt 3 quạt và màn hình tần số quét cao."
+      "description": "Laptop gaming hiệu năng cao với hệ thống tản nhiệt 3 quạt và màn hình tần số quét cao.",
+      "id": "SP002"
     },
     {
       "id": "SP003",
@@ -440,6 +430,16 @@
       "userId": "1796053268240",
       "items": [],
       "id": "lVZ2cAo1RsY"
+    },
+    {
+      "userId": "1796195692559",
+      "items": [],
+      "id": "nYzN9IQSO6o"
+    },
+    {
+      "userId": "1796265786848",
+      "items": [],
+      "id": "YrbMP0DbGpU"
     }
   ],
   "orders": [
@@ -645,6 +645,159 @@
       "status": "Chờ thanh toán QR",
       "createdAt": "2026-12-01T13:44:44.740Z",
       "id": "VAk3Saet-SI"
+    },
+    {
+      "userId": "1796195692559",
+      "items": [
+        {
+          "productId": "SP002",
+          "name": "Laptop ASUS ROG Strix G16 RTX 4060",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 30000,
+      "total": 32000,
+      "promoCode": "",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH5SNTJ6",
+      "paymentStatus": "paid",
+      "status": "Đã thanh toán",
+      "createdAt": "2026-12-02T07:18:18.701Z",
+      "id": "YrcVz5R4iew",
+      "paidAt": "2026-12-02T07:18:21.156Z",
+      "demoConfirmed": true
+    },
+    {
+      "userId": "1796265786848",
+      "items": [
+        {
+          "productId": "SP002",
+          "name": "Laptop ASUS ROG Strix G16 RTX 4060",
+          "price": 2000,
+          "quantity": 2,
+          "lineTotal": 4000
+        }
+      ],
+      "subtotal": 4000,
+      "discount": 0,
+      "shippingFee": 30000,
+      "total": 34000,
+      "promoCode": "",
+      "note": "",
+      "paymentMethod": "sepay_qr",
+      "paymentCode": "DH70AB6B",
+      "paymentStatus": "paid",
+      "status": "Hoàn thành",
+      "createdAt": "2026-12-03T03:39:31.484Z",
+      "id": "ubApEBK3nVw",
+      "statusNote": "Đơn hàng đã được hủy",
+      "updatedAt": "2026-12-03T03:44:36.590Z",
+      "statusHistory": [
+        {
+          "status": "Hoàn thành",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:44:36.590Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:28.842Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:28.643Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:28.454Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:28.305Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:28.146Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:27.985Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:27.813Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:27.661Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:26.869Z"
+        },
+        {
+          "status": "Chờ xác nhận",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:15.134Z"
+        },
+        {
+          "status": "Đã hủy",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:43:01.137Z"
+        }
+      ],
+      "paidAt": "2026-12-03T03:43:15.134Z"
+    },
+    {
+      "userId": "1796265786848",
+      "items": [
+        {
+          "productId": "SP002",
+          "name": "Laptop ASUS ROG Strix G16 RTX 4060",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 30000,
+      "total": 32000,
+      "promoCode": "",
+      "note": "",
+      "paymentMethod": "cod",
+      "paymentCode": "",
+      "paymentStatus": "pending",
+      "status": "Đã hủy",
+      "createdAt": "2026-12-03T03:39:43.064Z",
+      "id": "fAvGpwep2lY",
+      "statusNote": "Đơn hàng đã được hủy",
+      "updatedAt": "2026-12-03T03:44:11.855Z",
+      "statusHistory": [
+        {
+          "status": "Đã hủy",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T03:44:11.855Z"
+        },
+        {
+          "status": "Đã thanh toán",
+          "note": "",
+          "changedAt": "2026-12-03T03:41:00.594Z"
+        }
+      ]
     }
   ],
   "payments": [
@@ -660,6 +813,19 @@
       "referenceNumber": "23056a09-0fb8-4ec0-bd85-2fb7f1d52066",
       "paidAt": "2026-12-01T14:12:13.061Z",
       "id": "XZeHNyLDDwQ"
+    },
+    {
+      "orderId": "YrcVz5R4iew",
+      "userId": "1796195692559",
+      "paymentCode": "DH5SNTJ6",
+      "amount": 32000,
+      "gateway": "SePay",
+      "method": "demo_manual",
+      "status": "paid",
+      "transactionId": "",
+      "referenceNumber": "",
+      "paidAt": "2026-12-02T07:18:21.156Z",
+      "id": "o_1xarlSkJk"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

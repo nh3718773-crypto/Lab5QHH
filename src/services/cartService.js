@@ -28,6 +28,34 @@ function writeLocalCart(userId, items) {
 export const SHIPPING_FEE = 30000
 export const FREE_SHIPPING_THRESHOLD = 1000000
 
+export const ORDER_STATUS_OPTIONS = [
+  'Chờ xác nhận',
+  'Chờ thanh toán QR',
+  'Đã xác nhận',
+  'Đã thanh toán',
+  'Đang chuẩn bị hàng',
+  'Đang giao hàng',
+  'Hoàn thành',
+  'Đã hủy',
+]
+
+export const ORDER_FLOW_STEPS = [
+  'Chờ xác nhận',
+  'Đã xác nhận',
+  'Đang chuẩn bị hàng',
+  'Đang giao hàng',
+  'Hoàn thành',
+]
+
+export function getNextOrderStatus(currentStatus) {
+  if (currentStatus === 'Chờ thanh toán QR') return 'Đã thanh toán'
+  if (currentStatus === 'Đã thanh toán') return 'Đang chuẩn bị hàng'
+  const idx = ORDER_FLOW_STEPS.indexOf(currentStatus)
+  if (idx === -1) return 'Đã xác nhận'
+  if (idx >= ORDER_FLOW_STEPS.length - 1) return null
+  return ORDER_FLOW_STEPS[idx + 1]
+}
+
 export const PROMO_CODES = {
   GIAM10: { type: 'percent', value: 10, label: 'Giảm 10% giá trị đơn hàng' },
   GIAM50K: { type: 'fixed', value: 50000, label: 'Giảm trực tiếp 50.000₫' },
@@ -365,6 +393,95 @@ export async function fetchOrders(userId) {
     if (!(err instanceof BackendUnavailableError)) throw err
     const ordersByUser = readLocalJson(LOCAL_ORDERS_KEY, {})
     return Array.isArray(ordersByUser[userId]) ? ordersByUser[userId] : []
+  }
+}
+
+export async function fetchAllOrders() {
+  try {
+    const data = await requestJson(`${API_BASE_URL}/orders`)
+    const list = Array.isArray(data) ? data : data.orders || []
+    return list
+      .slice()
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+  } catch (err) {
+    if (!(err instanceof BackendUnavailableError)) throw err
+    const ordersByUser = readLocalJson(LOCAL_ORDERS_KEY, {})
+    return Object.values(ordersByUser)
+      .flat()
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+  }
+}
+
+function buildOrderStatusPatch(current, { status, paymentStatus, statusNote }) {
+  const now = new Date().toISOString()
+  const cleanNote = String(statusNote || '').trim()
+  const prevHistory = Array.isArray(current.statusHistory) ? current.statusHistory : []
+  const resolvedPaymentStatus =
+    paymentStatus ||
+    (status === 'Đã thanh toán'
+      ? 'paid'
+      : status === 'Chờ thanh toán QR'
+        ? 'pending'
+        : current.paymentStatus || 'unpaid')
+
+  return {
+    status,
+    paymentStatus: resolvedPaymentStatus,
+    statusNote: cleanNote,
+    updatedAt: now,
+    ...(resolvedPaymentStatus === 'paid' && !current.paidAt ? { paidAt: now } : {}),
+    statusHistory: [{ status, note: cleanNote, changedAt: now }, ...prevHistory],
+  }
+}
+
+export async function updateOrderStatus(orderId, { status, paymentStatus, statusNote = '' }) {
+  const nextStatus = String(status || '').trim()
+  if (!nextStatus) {
+    throw new Error('Vui lòng chọn trạng thái đơn hàng hợp lệ.')
+  }
+
+  try {
+    const current = await requestJson(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`)
+    const patchPayload = buildOrderStatusPatch(current, {
+      status: nextStatus,
+      paymentStatus,
+      statusNote,
+    })
+
+    return await requestJson(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patchPayload),
+    })
+  } catch (err) {
+    if (!(err instanceof BackendUnavailableError)) throw err
+
+    const ordersByUser = readLocalJson(LOCAL_ORDERS_KEY, {})
+    let updatedOrder = null
+
+    for (const [uid, list] of Object.entries(ordersByUser)) {
+      if (!Array.isArray(list)) continue
+      const idx = list.findIndex((o) => String(o.id) === String(orderId))
+      if (idx === -1) continue
+
+      const current = list[idx]
+      updatedOrder = {
+        ...current,
+        ...buildOrderStatusPatch(current, {
+          status: nextStatus,
+          paymentStatus,
+          statusNote,
+        }),
+      }
+      ordersByUser[uid][idx] = updatedOrder
+      break
+    }
+
+    if (!updatedOrder) {
+      throw new Error('Không tìm thấy đơn hàng để cập nhật.')
+    }
+
+    writeLocalJson(LOCAL_ORDERS_KEY, ordersByUser)
+    return updatedOrder
   }
 }
 
