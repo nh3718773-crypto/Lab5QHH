@@ -25,12 +25,33 @@ function refreshEnv() {
 
 refreshEnv()
 
-const PORT = Number(process.env.PORT) || 3001
+const PORT = Number(process.env.AUTH_PORT || process.env.PORT) || 3001
 const OTP_TTL_MS = 5 * 60 * 1000
 const RESEND_COOLDOWN_MS = 25 * 1000
 const MAX_OTP_ATTEMPTS = 5
+const AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || 'technologia-lab5-secret-key'
 
 const otpStore = new Map()
+
+/**
+ * Tạo token xác thực dạng HMAC-SHA256 cho người dùng sau khi đăng nhập/đăng ký.
+ */
+function createAuthToken(user) {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: user.id,
+      email: user.email,
+      name: user.fullName,
+      iat: Date.now(),
+    }),
+  ).toString('base64url')
+  const signature = crypto
+    .createHmac('sha256', AUTH_TOKEN_SECRET)
+    .update(`${header}.${payload}`)
+    .digest('base64url')
+  return `${header}.${payload}.${signature}`
+}
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase()
@@ -111,6 +132,8 @@ function toPublicUser(user) {
     id: user.id,
     fullName: user.fullName,
     email: user.email,
+    phone: user.phone || '',
+    address: user.address || '',
     provider: user.provider || 'local',
     avatarUrl: user.avatarUrl || '',
   }
@@ -236,7 +259,10 @@ export function createApp() {
     users.push(newUser)
     writeUsers(users)
 
-    return res.status(201).json({ user: toPublicUser(newUser) })
+    return res.status(201).json({
+      user: toPublicUser(newUser),
+      token: createAuthToken(newUser),
+    })
   })
 
   app.post('/api/auth/login', (req, res) => {
@@ -253,7 +279,45 @@ export function createApp() {
       return res.status(401).json({ error: 'Email hoặc mật khẩu không đúng.' })
     }
 
-    return res.json({ user: toPublicUser(user) })
+    return res.json({
+      user: toPublicUser(user),
+      token: createAuthToken(user),
+    })
+  })
+
+  app.patch('/api/auth/profile', (req, res) => {
+    const userId = String(req.body?.userId || '').trim()
+    const email = normalizeEmail(req.body?.email)
+    const fullName = String(req.body?.fullName || '').trim()
+    const phone = String(req.body?.phone || '').trim()
+    const address = String(req.body?.address || '').trim()
+    const avatarUrl = String(req.body?.avatarUrl || '').trim()
+
+    if (!fullName) {
+      return res.status(400).json({ error: 'Họ và tên không được để trống.' })
+    }
+
+    const users = readUsers()
+    const index = users.findIndex(
+      (u) => (userId && String(u.id) === userId) || (email && u.email === email),
+    )
+
+    if (index === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy thông tin tài khoản.' })
+    }
+
+    users[index] = {
+      ...users[index],
+      fullName,
+      phone,
+      address,
+      avatarUrl: avatarUrl || users[index].avatarUrl || '',
+    }
+    writeUsers(users)
+
+    return res.json({
+      user: toPublicUser(users[index]),
+    })
   })
 
   app.post('/api/auth/social', (req, res) => {
@@ -295,7 +359,45 @@ export function createApp() {
       }
     }
 
-    return res.json({ user: toPublicUser(user) })
+    return res.json({
+      user: toPublicUser(user),
+      token: createAuthToken(user),
+    })
+  })
+
+  app.patch('/api/auth/profile', (req, res) => {
+    const userId = String(req.body?.userId || '').trim()
+    const email = normalizeEmail(req.body?.email)
+    const fullName = String(req.body?.fullName || '').trim()
+    const phone = String(req.body?.phone || '').trim()
+    const address = String(req.body?.address || '').trim()
+    const avatarUrl = String(req.body?.avatarUrl || '').trim()
+
+    if (!fullName) {
+      return res.status(400).json({ error: 'Họ và tên không được để trống.' })
+    }
+
+    const users = readUsers()
+    const index = users.findIndex(
+      (u) => (userId && String(u.id) === userId) || (email && u.email === email),
+    )
+
+    if (index === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy thông tin tài khoản.' })
+    }
+
+    users[index] = {
+      ...users[index],
+      fullName,
+      phone,
+      address,
+      avatarUrl: avatarUrl || users[index].avatarUrl || '',
+    }
+    writeUsers(users)
+
+    return res.json({
+      user: toPublicUser(users[index]),
+    })
   })
 
   app.post('/api/auth/forgot-password', async (req, res) => {

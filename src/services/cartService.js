@@ -25,6 +25,20 @@ function writeLocalCart(userId, items) {
   }
 }
 
+/**
+ * Xóa sạch khóa giỏ hàng khỏi localStorage (của user hiện tại và khách tạm).
+ */
+export function clearLocalCart(userId) {
+  try {
+    if (userId) {
+      localStorage.removeItem(`${LOCAL_CART_PREFIX}${userId}`)
+    }
+    localStorage.removeItem(`${LOCAL_CART_PREFIX}guest`)
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export const SHIPPING_FEE = 30000
 export const FREE_SHIPPING_THRESHOLD = 1000000
 
@@ -56,10 +70,32 @@ export function getNextOrderStatus(currentStatus) {
   return ORDER_FLOW_STEPS[idx + 1]
 }
 
+export const DEFAULT_COUPONS = [
+  { id: 'CP001', code: 'GIAM10', type: 'percent', value: 10, label: 'Giảm 10% giá trị đơn hàng', active: true },
+  { id: 'CP002', code: 'GIAM20', type: 'percent', value: 20, label: 'Giảm 20% giá trị đơn hàng', active: true },
+  { id: 'CP003', code: 'GIAM50K', type: 'fixed', value: 50000, label: 'Giảm trực tiếp 50.000₫', active: true },
+  { id: 'CP004', code: 'GIAM100K', type: 'fixed', value: 100000, label: 'Giảm trực tiếp 100.000₫', active: true },
+  { id: 'CP005', code: 'FREESHIP', type: 'freeship', value: 0, label: 'Miễn phí vận chuyển', active: true },
+]
+
 export const PROMO_CODES = {
   GIAM10: { type: 'percent', value: 10, label: 'Giảm 10% giá trị đơn hàng' },
   GIAM50K: { type: 'fixed', value: 50000, label: 'Giảm trực tiếp 50.000₫' },
   FREESHIP: { type: 'freeship', value: 0, label: 'Miễn phí vận chuyển' },
+}
+
+/**
+ * Tìm mã khuyến mãi hợp lệ trong danh sách coupons lấy từ db.json.
+ */
+export function findCoupon(coupons, promoCode) {
+  const normalizedCode = String(promoCode || '').trim().toUpperCase()
+  if (!normalizedCode) return null
+
+  const list = Array.isArray(coupons) && coupons.length > 0 ? coupons : DEFAULT_COUPONS
+  const matched = list.find(
+    (item) => String(item?.code || '').trim().toUpperCase() === normalizedCode && item?.active !== false,
+  )
+  return matched || null
 }
 
 const DEFAULT_PRODUCTS = [
@@ -198,7 +234,10 @@ export function formatVnd(amount) {
   return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount || 0))}₫`
 }
 
-export function computeCartSummary(cartEntries, products, promoCode = '') {
+/**
+ * Tính tạm tính, giảm giá (theo coupons trong db.json), phí vận chuyển và tổng thanh toán.
+ */
+export function computeCartSummary(cartEntries, products, promoCode = '', coupons = DEFAULT_COUPONS) {
   const productMap = new Map((products || []).map((p) => [p.id, p]))
   const detailedItems = []
   let subtotal = 0
@@ -221,14 +260,14 @@ export function computeCartSummary(cartEntries, products, promoCode = '') {
   }
 
   const normalizedCode = String(promoCode || '').trim().toUpperCase()
-  const promo = PROMO_CODES[normalizedCode] || null
+  const promo = findCoupon(coupons, normalizedCode)
 
   let discount = 0
   if (promo && subtotal > 0) {
     if (promo.type === 'percent') {
-      discount = Math.round((subtotal * promo.value) / 100)
+      discount = Math.round((subtotal * Number(promo.value || 0)) / 100)
     } else if (promo.type === 'fixed') {
-      discount = Math.min(subtotal, promo.value)
+      discount = Math.min(subtotal, Math.max(0, Number(promo.value || 0)))
     }
   }
 
@@ -251,6 +290,20 @@ export function computeCartSummary(cartEntries, products, promoCode = '') {
     promoCode: promo ? normalizedCode : '',
     promoLabel: promo ? promo.label : '',
     remainingForFreeShip,
+  }
+}
+
+/**
+ * Lấy danh sách mã khuyến mãi từ endpoint /coupons trong db.json.
+ */
+export async function fetchCoupons() {
+  try {
+    const data = await requestJson(`${API_BASE_URL}/coupons`)
+    const list = Array.isArray(data) ? data : data.coupons || []
+    return list.length > 0 ? list : DEFAULT_COUPONS
+  } catch (err) {
+    if (!(err instanceof BackendUnavailableError)) throw err
+    return DEFAULT_COUPONS
   }
 }
 
@@ -485,18 +538,35 @@ export async function updateOrderStatus(orderId, { status, paymentStatus, status
   }
 }
 
-export async function placeOrder({ userId, items, promoCode, note, paymentMethod = 'cod' }) {
+/**
+ * Gửi đơn hàng (gồm thông tin khách hàng + mảng sản phẩm) lên API và xóa giỏ hàng.
+ */
+export async function placeOrder({
+  userId,
+  customer = {},
+  items,
+  promoCode,
+  note,
+  paymentMethod = 'cod',
+}) {
   const isQr = paymentMethod === 'sepay_qr'
   const tempSuffix = Date.now().toString(36).toUpperCase().slice(-6)
   const paymentCode = isQr ? `DH${tempSuffix}` : ''
+  const cleanCustomer = {
+    fullName: String(customer?.fullName || '').trim(),
+    phone: String(customer?.phone || '').trim(),
+    address: String(customer?.address || '').trim(),
+    email: String(customer?.email || '').trim(),
+  }
 
   try {
-    const products = await fetchProducts()
-    const summary = computeCartSummary(items, products, promoCode)
+    const [products, coupons] = await Promise.all([fetchProducts(), fetchCoupons()])
+    const summary = computeCartSummary(items, products, promoCode, coupons)
     const order = await requestJson(`${API_BASE_URL}/orders`, {
       method: 'POST',
       body: JSON.stringify({
         userId,
+        customer: cleanCustomer,
         items: summary.detailedItems.map(({ id, name, price, quantity, lineTotal }) => ({
           productId: id,
           name,
@@ -518,14 +588,16 @@ export async function placeOrder({ userId, items, promoCode, note, paymentMethod
       }),
     })
     await saveCart(userId, [])
+    clearLocalCart(userId)
     return order
   } catch (err) {
     if (!(err instanceof BackendUnavailableError)) throw err
     const products = readLocalProducts()
-    const summary = computeCartSummary(items, products, promoCode)
+    const summary = computeCartSummary(items, products, promoCode, DEFAULT_COUPONS)
     const order = {
       id: `DH${Date.now().toString().slice(-6)}`,
       userId,
+      customer: cleanCustomer,
       createdAt: new Date().toISOString(),
       paymentMethod,
       paymentCode,
@@ -539,6 +611,7 @@ export async function placeOrder({ userId, items, promoCode, note, paymentMethod
     ordersByUser[userId] = [order, ...existing]
     writeLocalJson(LOCAL_ORDERS_KEY, ordersByUser)
     await saveCart(userId, [])
+    clearLocalCart(userId)
     return order
   }
 }

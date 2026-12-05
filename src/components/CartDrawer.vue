@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { formatVnd, getOrderById, PROMO_CODES } from '../services/cartService'
+import { useRouter } from 'vue-router'
+import { formatVnd, getOrderById } from '../services/cartService'
 import {
   buildPaymentCode,
   buildSepayQrUrl,
@@ -11,10 +12,12 @@ import {
 import { useAuthStore } from '../stores/authStore'
 import { useShopStore } from '../stores/shopStore'
 
+const router = useRouter()
 const authStore = useAuthStore()
 const shopStore = useShopStore()
 const {
   isCartOpen: open,
+  coupons,
   cartSummary: summary,
   orders,
   appliedPromo,
@@ -71,7 +74,9 @@ const openSseIfNeeded = () => {
   })
 }
 
-const promoHints = computed(() => Object.keys(PROMO_CODES))
+const promoHints = computed(() =>
+  (coupons.value || []).filter((c) => c?.active !== false).map((c) => c.code),
+)
 
 const activeQrOrder = computed(() => {
   if (selectedQrOrderId.value) {
@@ -204,27 +209,19 @@ onUnmounted(() => {
   closeSse()
 })
 
-const submitPromo = () => {
+const submitPromo = async () => {
   const code = promoInput.value.trim().toUpperCase()
-  if (!code) {
-    shopStore.setAppliedPromo('')
-    promoFeedback.value = ''
+  const result = await shopStore.applyCouponCode(code)
+  if (!result.ok) {
+    promoFeedback.value = result.error
     return
   }
-
-  if (!PROMO_CODES[code]) {
-    promoFeedback.value = 'Mã giảm giá không hợp lệ. Thử GIAM10, GIAM50K hoặc FREESHIP.'
-    return
-  }
-
   promoFeedback.value = ''
-  shopStore.setAppliedPromo(code)
 }
 
 const usePromoHint = (code) => {
   promoInput.value = code
-  promoFeedback.value = ''
-  shopStore.setAppliedPromo(code)
+  submitPromo()
 }
 
 const removePromo = () => {
@@ -233,10 +230,23 @@ const removePromo = () => {
   shopStore.setAppliedPromo('')
 }
 
+const goToCheckoutPage = () => {
+  shopStore.closeCartDrawer()
+  router.push('/checkout')
+}
+
 const handleCheckout = () => {
   paymentCheckMessage.value = ''
   paymentCheckError.value = ''
+  if (!authStore.isAuthenticated) {
+    goToCheckoutPage()
+    return
+  }
   shopStore.checkout(authStore.currentUser?.id, {
+    customer: {
+      fullName: authStore.currentUser?.fullName || '',
+      email: authStore.currentUser?.email || '',
+    },
     note: note.value,
     paymentMethod: paymentMethod.value,
   })
@@ -436,11 +446,12 @@ const formatDate = (iso) => {
                         <button
                           type="button"
                           class="qty-btn"
+                          :disabled="item.quantity <= 1"
                           aria-label="Giảm số lượng"
                           @click="
                             shopStore.updateQuantity(authStore.currentUser?.id, {
                               productId: item.id,
-                              quantity: item.quantity - 1,
+                              quantity: Math.max(1, item.quantity - 1),
                             })
                           "
                         >
@@ -564,11 +575,19 @@ const formatDate = (iso) => {
                   type="button"
                   class="submit-btn checkout-btn"
                   :disabled="checkoutLoading"
-                  @click="handleCheckout"
+                  @click="goToCheckoutPage"
                 >
-                  {{ checkoutLoading ? 'Đang đặt hàng...' : `Đặt hàng • ${formatVnd(summary.total)}` }}
+                  Thanh toán • {{ formatVnd(summary.total) }} →
                 </button>
               </div>
+              <button
+                type="button"
+                class="quick-order-link"
+                :disabled="checkoutLoading"
+                @click="handleCheckout"
+              >
+                {{ checkoutLoading ? 'Đang đặt nhanh...' : 'Hoặc đặt nhanh với thông tin tài khoản hiện tại' }}
+              </button>
             </template>
           </div>
 
@@ -1050,6 +1069,23 @@ const formatDate = (iso) => {
 .checkout-btn {
   margin-top: 0;
   width: 100%;
+}
+
+.quick-order-link {
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.quick-order-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .orders-list {

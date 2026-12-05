@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRouter } from 'vue-router'
 import {
   formatVnd,
   getNextOrderStatus,
@@ -10,15 +11,23 @@ import {
 import { useAuthStore } from '../stores/authStore'
 import { useShopStore } from '../stores/shopStore'
 
+const props = defineProps({
+  defaultScope: {
+    type: String,
+    default: 'all',
+  },
+})
+
+const router = useRouter()
 const authStore = useAuthStore()
 const shopStore = useShopStore()
 const {
   orders: userOrders,
   allOrders,
-  catalogLoading: loading,
+  ordersLoading: loading,
 } = storeToRefs(shopStore)
 
-const scope = ref('mine') // 'mine' | 'all'
+const scope = ref(props.defaultScope === 'mine' ? 'mine' : 'all') // 'mine' | 'all'
 const statusFilter = ref('Tất cả')
 const searchQuery = ref('')
 const savingOrderId = ref('')
@@ -199,7 +208,7 @@ const cancelOrder = (order) => {
         >
           Làm mới
         </button>
-        <button type="button" class="order-btn-dark" @click="shopStore.setActiveView('shop')">
+        <button type="button" class="order-btn-dark" @click="router.push('/')">
           ← Quay lại cửa hàng
         </button>
       </div>
@@ -297,7 +306,7 @@ const cancelOrder = (order) => {
     <div v-else-if="filteredOrders.length === 0" class="order-empty-state">
       <h3>Không có đơn hàng nào phù hợp</h3>
       <p>Hãy thử đổi bộ lọc trạng thái hoặc quay lại cửa hàng để tạo đơn hàng mới.</p>
-      <button type="button" class="order-btn-primary" @click="shopStore.setActiveView('shop')">
+      <button type="button" class="order-btn-primary" @click="router.push('/')">
         Mua sắm ngay
       </button>
     </div>

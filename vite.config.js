@@ -15,7 +15,7 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/api': {
-        target: 'http://localhost:3001',
+        target: process.env.AUTH_API_TARGET || 'http://localhost:3001',
         changeOrigin: true,
       },
       '/sepay-api': {

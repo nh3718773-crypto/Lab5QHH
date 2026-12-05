@@ -71,14 +71,8 @@ const handleRegister = async () => {
           <circle cx="12" cy="8" r="4" />
           <path d="M4 20a8 8 0 0 1 16 0" />
         </svg>
-        <input
-          id="reg-name"
-          v-model="form.fullName"
-          type="text"
-          placeholder="Nguyễn Văn A"
-          autocomplete="name"
-          required
-        />
+        <input id="reg-name" v-model="form.fullName" type="text" placeholder="Nguyễn Văn A" autocomplete="name"
+          required />
       </div>
     </div>
 
@@ -89,37 +83,17 @@ const handleRegister = async () => {
           <rect x="3" y="5" width="18" height="14" rx="2.5" />
           <path d="m3 7 9 6 9-6" />
         </svg>
-        <input
-          id="reg-email"
-          v-model="form.email"
-          type="email"
-          placeholder="example@gmail.com"
-          autocomplete="email"
-          required
-        />
+        <input id="reg-email" v-model="form.email" type="email" placeholder="example@gmail.com" autocomplete="email"
+          required />
       </div>
     </div>
 
-    <PasswordField
-      id="reg-password"
-      v-model="form.password"
-      label="Mật khẩu"
-      placeholder="Ít nhất 6 ký tự"
-      autocomplete="new-password"
-      :visible="showPassword"
-      @toggle-visible="showPassword = !showPassword"
-    />
+    <PasswordField id="reg-password" v-model="form.password" label="Mật khẩu" placeholder="Ít nhất 6 ký tự"
+      autocomplete="new-password" :visible="showPassword" @toggle-visible="showPassword = !showPassword" />
 
-    <PasswordField
-      id="reg-confirm"
-      v-model="form.confirmPassword"
-      label="Xác nhận mật khẩu"
-      placeholder="Nhập lại mật khẩu"
-      autocomplete="new-password"
-      icon="shield"
-      :visible="showPassword"
-      :show-toggle="false"
-    />
+    <PasswordField id="reg-confirm" v-model="form.confirmPassword" label="Xác nhận mật khẩu"
+      placeholder="Nhập lại mật khẩu" autocomplete="new-password" icon="shield" :visible="showPassword"
+      :show-toggle="false" />
 
     <button type="submit" class="submit-btn" :disabled="loading">
       <span>{{ loading ? 'Đang tạo tài khoản...' : 'Đăng ký' }}</span>

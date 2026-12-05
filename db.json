@@ -440,6 +440,11 @@
       "userId": "1796265786848",
       "items": [],
       "id": "YrbMP0DbGpU"
+    },
+    {
+      "userId": "1795857032082",
+      "items": [],
+      "id": "7dGRHesjsKw"
     }
   ],
   "orders": [
@@ -696,8 +701,23 @@
       "createdAt": "2026-12-03T03:39:31.484Z",
       "id": "ubApEBK3nVw",
       "statusNote": "Đơn hàng đã được hủy",
-      "updatedAt": "2026-12-03T03:44:36.590Z",
+      "updatedAt": "2026-12-03T04:14:51.854Z",
       "statusHistory": [
+        {
+          "status": "Hoàn thành",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T04:14:51.854Z"
+        },
+        {
+          "status": "Đang chuẩn bị hàng",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T04:14:44.091Z"
+        },
+        {
+          "status": "Hoàn thành",
+          "note": "Đơn hàng đã được hủy",
+          "changedAt": "2026-12-03T04:12:14.666Z"
+        },
         {
           "status": "Hoàn thành",
           "note": "Đơn hàng đã được hủy",
@@ -798,6 +818,88 @@
           "changedAt": "2026-12-03T03:41:00.594Z"
         }
       ]
+    },
+    {
+      "userId": "1795857032082",
+      "customer": {
+        "fullName": "Nguyễn Văn Hiệp",
+        "phone": "0862033905",
+        "address": "Nguyễn Tất Thành Bmt",
+        "email": "nh3718773@gmail.com"
+      },
+      "items": [
+        {
+          "productId": "SP002",
+          "name": "Laptop ASUS ROG Strix G16 RTX 4060",
+          "price": 2000,
+          "quantity": 1,
+          "lineTotal": 2000
+        }
+      ],
+      "subtotal": 2000,
+      "discount": 0,
+      "shippingFee": 30000,
+      "total": 32000,
+      "promoCode": "",
+      "note": "không",
+      "paymentMethod": "cod",
+      "paymentCode": "",
+      "paymentStatus": "paid",
+      "status": "Hoàn thành",
+      "createdAt": "2026-12-03T07:37:35.616Z",
+      "id": "2rERZr4x1Fk",
+      "statusNote": "",
+      "updatedAt": "2026-12-03T07:37:45.280Z",
+      "paidAt": "2026-12-03T07:37:45.280Z",
+      "statusHistory": [
+        {
+          "status": "Hoàn thành",
+          "note": "",
+          "changedAt": "2026-12-03T07:37:45.280Z"
+        }
+      ]
+    }
+  ],
+  "coupons": [
+    {
+      "id": "CP001",
+      "code": "GIAM10",
+      "type": "percent",
+      "value": 10,
+      "label": "Giảm 10% giá trị đơn hàng",
+      "active": true
+    },
+    {
+      "id": "CP002",
+      "code": "GIAM20",
+      "type": "percent",
+      "value": 20,
+      "label": "Giảm 20% giá trị đơn hàng",
+      "active": true
+    },
+    {
+      "id": "CP003",
+      "code": "GIAM50K",
+      "type": "fixed",
+      "value": 50000,
+      "label": "Giảm trực tiếp 50.000₫",
+      "active": true
+    },
+    {
+      "id": "CP004",
+      "code": "GIAM100K",
+      "type": "fixed",
+      "value": 100000,
+      "label": "Giảm trực tiếp 100.000₫",
+      "active": true
+    },
+    {
+      "id": "CP005",
+      "code": "FREESHIP",
+      "type": "freeship",
+      "value": 0,
+      "label": "Miễn phí vận chuyển",
+      "active": true
     }
   ],
   "payments": [

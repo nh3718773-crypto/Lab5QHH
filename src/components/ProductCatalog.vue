@@ -103,7 +103,7 @@ const handleAdd = (product) => {
 
     <div v-else class="product-grid">
       <article v-for="product in filteredProducts" :key="product.id" class="product-card">
-        <div class="product-media">
+        <RouterLink :to="`/product/${product.id}`" class="product-media product-media-link">
           <img
             :src="product.imageUrl"
             :alt="product.name"
@@ -113,10 +113,14 @@ const handleAdd = (product) => {
           <div class="product-media-overlay" aria-hidden="true"></div>
           <span class="product-category">{{ product.category }}</span>
           <span v-if="product.badge" class="product-badge">{{ product.badge }}</span>
-        </div>
+        </RouterLink>
 
         <div class="product-body">
-          <h3>{{ product.name }}</h3>
+          <h3>
+            <RouterLink :to="`/product/${product.id}`" class="product-title-link">
+              {{ product.name }}
+            </RouterLink>
+          </h3>
           <p class="product-desc">{{ product.description }}</p>
 
           <div class="product-meta">
@@ -154,6 +158,9 @@ const handleAdd = (product) => {
           </button>
 
           <div class="product-admin-actions">
+            <RouterLink :to="`/product/${product.id}`" class="admin-action-btn view-product-btn">
+              Chi tiết
+            </RouterLink>
             <button
               type="button"
               class="admin-action-btn edit-product-btn"
@@ -563,5 +570,29 @@ const handleAdd = (product) => {
 
 .cancel-delete-btn:hover {
   background: #e5e7eb;
+}
+
+.product-media-link {
+  display: block;
+}
+
+.product-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.product-title-link:hover {
+  color: #2563eb;
+}
+
+.view-product-btn {
+  text-align: center;
+  text-decoration: none;
+}
+
+.view-product-btn:hover {
+  border-color: #111827;
+  background: #ffffff;
+  color: #111827;
 }
 </style>
